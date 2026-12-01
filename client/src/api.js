@@ -167,6 +167,15 @@ const routes = [
   ['POST', /^\/api\/admin\/orders\/(\d+)\/cancel$/, (m, { body }) => rpc('admin_cancel_order', { ...body, orderId: Number(m[1]) })],
   ['POST', /^\/api\/admin\/orders\/(\d+)\/complete$/, (m) => rpc('admin_complete_order', { orderId: Number(m[1]) })],
 
+  // payments (Module 7, MOCK gateway): buyer pays + receipt, admin payments / refunds / commission
+  ['POST', /^\/api\/orders\/(\d+)\/pay$/, (m, { body }) => rpc('pay_order', { ...body, orderId: Number(m[1]) })],
+  ['GET', /^\/api\/orders\/(\d+)\/receipt$/, (m) => rpc('get_receipt', { orderId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/payments$/, (m, { query }) => rpc('admin_list_payments', { ...query, ...(query.beforeId ? { beforeId: Number(query.beforeId) } : {}) })],
+  ['GET', /^\/api\/admin\/payments\/(\d+)$/, (m) => rpc('admin_get_payment', { paymentId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/payments\/(\d+)\/refund$/, (m, { body }) => rpc('admin_refund', { ...body, paymentId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/settings$/, () => rpc('admin_get_settings')],
+  ['PUT', /^\/api\/admin\/settings\/commission$/, (m, { body }) => rpc('admin_set_commission', body)],
+
   // admin: crops, markets, retail prices
   ['GET', /^\/api\/admin\/crops$/, () => rpc('admin_list_crops')],
   ['POST', /^\/api\/admin\/crops$/, (m, { body }) => rpc('admin_create_crop', body)],

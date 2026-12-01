@@ -493,7 +493,9 @@ describe('admin', () => {
     const d = (await call(a, 'admin_get_order', { orderId: id })).order;
     expect(d.events.map((e) => [e.toStatus, e.actorRole, e.actorName])).toEqual([['placed', 'buyer', 'Karim'], ['accepted', 'farmer', 'Rahim Farmer']]);
     expect(d.canAdminCancel).toBe(true);
-    expect(d.canAdminComplete).toBe(true);
+    expect(d.canAdminComplete).toBe(false);                                  // Module 7: not paid yet, so it cannot be completed
+    await call(w.b1, 'pay_order', { orderId: id, method: 'bkash' });
+    expect((await call(a, 'admin_get_order', { orderId: id })).order.canAdminComplete).toBe(true);
     const text = JSON.stringify([d, (await call(a, 'admin_list_orders', {})).orders]);
     expect(text).not.toMatch(/0171\d{7}|@test\.com|storage|document|card/i);
     expect(await codeOf(call(a, 'admin_get_order', { orderId: 999999 }))).toBe('ORDER_NOT_FOUND');
@@ -541,6 +543,8 @@ describe('admin', () => {
     const id = await oneOrder(w, 20);
     expect(await codeOf(call(a, 'admin_complete_order', { orderId: id }))).toBe('INVALID_ORDER_STATE');   // still "placed"
     await call(w.f1, 'farmer_accept_order', { orderId: id });
+    expect(await codeOf(call(a, 'admin_complete_order', { orderId: id }))).toBe('PAYMENT_REQUIRED');         // Module 7: accepted but not paid
+    await call(w.b1, 'pay_order', { orderId: id, method: 'bkash' });
     const d = (await call(a, 'admin_complete_order', { orderId: id })).order;
     expect(d.status).toBe('completed');
     expect((await sql(`SELECT count(*) AS n FROM audit_logs WHERE action = 'order.admin_completed'`)).rows[0].n).toBe('1');

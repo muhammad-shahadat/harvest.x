@@ -1,4 +1,4 @@
--- Removes ALL demo data made by demo_data.sql (accounts, profiles, listings, photos, prices, chats, reports, carts, orders). Real users are never touched:
+-- Removes ALL demo data made by demo_data.sql (accounts, profiles, listings, photos, prices, chats, reports, carts, orders, payments, refunds). Real users are never touched:
 -- demo accounts are recognised by the e-mail domain @demo.harvestx.test.
 DO $$
 DECLARE ids bigint[];
@@ -9,6 +9,15 @@ BEGIN
   ALTER TABLE public.order_events DISABLE TRIGGER trg_order_events_append_only;
   DELETE FROM public.order_events WHERE order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids)) OR actor_id = ANY (ids);
   ALTER TABLE public.order_events ENABLE TRIGGER trg_order_events_append_only;
+  -- payments (Module 7): refunds are append-only too (same short switch-off), refunds before payments, payments before orders
+  ALTER TABLE public.refunds DISABLE TRIGGER trg_refunds_append_only;
+  DELETE FROM public.refunds WHERE actor_id = ANY (ids)
+     OR payment_id IN (SELECT id FROM public.payments WHERE buyer_id = ANY (ids)
+                       OR order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids)));
+  ALTER TABLE public.refunds ENABLE TRIGGER trg_refunds_append_only;
+  DELETE FROM public.payments WHERE buyer_id = ANY (ids)
+     OR order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids));
+  UPDATE public.platform_settings SET updated_by = NULL WHERE updated_by = ANY (ids);
   DELETE FROM public.order_items WHERE order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids));
   DELETE FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids);
   DELETE FROM public.cart_items WHERE buyer_id = ANY (ids) OR listing_id IN (SELECT id FROM public.listings WHERE farmer_id = ANY (ids));

@@ -7,8 +7,10 @@ const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 4 
 
 // Everything below the schema is wiped between tests (staff/crops/markets/districts seeds are kept).
 async function reset() {
-  await pool.query(`TRUNCATE order_events, order_items, orders, cart_items, reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
+  await pool.query(`TRUNCATE refunds, payments, order_events, order_items, orders, cart_items, reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
                      staff_allowlist, audit_logs, public.users RESTART IDENTITY CASCADE`);
+  // TRUNCATE users ... CASCADE also empties platform_settings (it points at users), so put the one settings row back: 5%
+  await pool.query(`INSERT INTO platform_settings (id, commission_bps) VALUES (1, 500) ON CONFLICT (id) DO UPDATE SET commission_bps = 500, updated_by = NULL`);
   await pool.query('DELETE FROM auth.users');
   await pool.query('DELETE FROM storage.objects');
   await pool.query(`DELETE FROM markets WHERE name_en NOT LIKE '% Sadar Bazar' AND name_en <> 'Karwan Bazar'`);

@@ -46,6 +46,7 @@ export default function Layout({ children }) {
             <Link to="/admin/applications">{t('nav.applications')}</Link>
             <Link to="/admin/listings">{t('nav.listings')}</Link>
             <Link to="/admin/orders">{t('nav.orders')}</Link>
+            <Link to="/admin/payments">{t('nav.payments')}</Link>
             <Link to="/admin/reports">{t('nav.reports')}</Link>
             <Link to="/admin/prices">{t('nav.prices')}</Link>
             <Link to="/admin/crops">{t('nav.crops')}</Link>

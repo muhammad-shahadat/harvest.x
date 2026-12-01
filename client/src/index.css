@@ -364,3 +364,56 @@ html[lang='en'] .steps li::before { content: counter(step); }
 .reason-box textarea { width: 100%; }
 .timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--line-strong); display: flex; flex-direction: column; gap: 12px; }
 .timeline li { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---- Module 7: demo payment, receipt, admin payments ---- */
+.badge-pay-pending, .badge-pay-unpaid { background: var(--amber-soft); color: var(--amber-ink); }
+.badge-pay-paid { background: var(--paddy-soft); color: #1d5a37; }
+.badge-pay-failed { background: var(--chili-soft); color: var(--chili); }
+.badge-pay-refunded { background: var(--water-soft); color: var(--water); }
+
+.pay-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pay-big { font-size: 1.15rem; margin: 6px 0; }
+.pay-demo { margin-bottom: 14px; }
+.pay-lines { width: 100%; border-collapse: collapse; }
+.pay-lines th { text-align: left; font-weight: 400; color: var(--muted); padding: 6px 0; background: transparent; }
+.pay-lines td { text-align: right; padding: 6px 0; white-space: nowrap; }
+.pay-lines tfoot th, .pay-lines tfoot td, .pay-lines .pay-total th, .pay-lines .pay-total td { border-top: 1px solid var(--line-strong); font-weight: 700; color: var(--ink); }
+.pay-lines tfoot td { color: var(--river); font-size: 1.35rem; }
+.pay-lines th, .pay-lines td { border-bottom: 1px solid var(--line); }
+.pay-lines tr:last-child th, .pay-lines tr:last-child td { border-bottom: 0; }
+.receipt .table-wrap { margin-top: 14px; }
+
+.pay-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.pay-method { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 10px 12px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--paper); cursor: pointer; font-weight: 700; font-size: 1.05rem; }
+.pay-method input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pay-method.on { border-color: var(--pay-accent, var(--river)); color: var(--pay-accent, var(--river)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pay-accent, var(--river)) 22%, transparent); }
+.pay-method:focus-within { outline: 2px solid var(--river); outline-offset: 2px; }
+.pay-method-bkash { --pay-accent: #e2136e; }
+.pay-method-nagad { --pay-accent: #d9660f; }
+.pay-method-card { --pay-accent: var(--river); }
+.pay-fake { background: var(--rice); border: 1px dashed var(--line-strong); border-radius: 8px; padding: 12px; }
+.pay-fake .field { margin-bottom: 10px; }
+.pay-fake input { width: 100%; }
+.pay-demo-fail { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 6px; cursor: pointer; }
+.pay-demo-fail input { width: auto; flex: 0 0 auto; margin-top: 4px; }
+.pay-submit { width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 8px; }
+.pay-ok { color: #1d5a37; font-weight: 700; font-size: 1.35rem; margin: 0 0 6px; }
+.pay-refunds { list-style: none; margin: 8px 0; padding: 0; }
+.pay-refunds li { padding: 6px 0; border-top: 1px solid var(--line); }
+.commission-box .field input { width: 120px; }
+.pay-totals .stat strong { font-size: 1.5rem; }
+
+.receipt { max-width: 720px; margin: 0 auto 14px; }
+.receipt-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px 16px; }
+.receipt-head h1 { margin: 2px 0 0; font-size: 1.6rem; }
+.receipt-brand { color: var(--jute); font-size: 1.1rem; }
+.receipt-no { display: flex; flex-direction: column; text-align: right; }
+.receipt-totals { max-width: 340px; margin: 14px 0 6px auto; }
+
+@media print {
+  header.nav, footer.footer, .no-print, .back { display: none !important; }
+  body, .app { background: #fff !important; }
+  .container { max-width: none; padding: 0; margin: 0; }
+  .receipt.card { border: 0; box-shadow: none; padding: 0; max-width: none; }
+  .receipt-demo { background: #fff; border: 1px solid #999; }
+}

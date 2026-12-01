@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatBdt, formatNumber } from '../format';
 import { formatDate } from '../i18n';
+import { PaymentBadge, UnpaidBadge, PaymentCard } from './PaymentBits';
 
 export const ORDER_STATUSES = ['placed', 'accepted', 'completed', 'rejected', 'cancelled'];
 
@@ -32,6 +33,7 @@ export function OrderRow({ o, to, who }) {
               {o.needsAction && <span className="badge badge-pending">{t('orders.needsAnswer')}</span>}
               {o.unseen && <span className="badge badge-upcoming">{t('orders.updated')}</span>}
               <OrderBadge status={o.status} />
+              {o.paymentStatus ? <PaymentBadge status={o.paymentStatus} /> : o.status === 'accepted' && <UnpaidBadge />}
             </span>
           </span>
           <span>{cropsText(i18n.language, o)}</span>
@@ -49,7 +51,7 @@ export function OrderRow({ o, to, who }) {
 
 // The body of one order: people, items, delivery address, history. Used by the buyer, farmer and admin detail pages.
 // No phone number or e-mail is ever in the data (C11), so there is nothing to hide here.
-export function OrderBody({ o, admin }) {
+export function OrderBody({ o, admin, farmer }) {
   const { t, i18n } = useTranslation();
   const bn = i18n.language === 'bn';
   const lang = (en, bnText) => (bn ? bnText : en);
@@ -85,6 +87,8 @@ export function OrderBody({ o, admin }) {
         </div>
         <p className="muted small">{t('orders.priceNote')}</p>
       </div>
+
+      <PaymentCard o={o} role={admin ? 'admin' : farmer ? 'farmer' : 'buyer'} />
 
       <div className="card">
         <h3>{t('orders.deliverTo')}</h3>

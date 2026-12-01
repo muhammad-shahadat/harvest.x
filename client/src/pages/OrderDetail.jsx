@@ -38,7 +38,7 @@ export default function OrderDetail() {
       <div className="page-head"><h1>{t('orders.order')} {o.orderNo}</h1></div>
       {done && <p className="success">{done}</p>}
       {error && <p className="error">{error}</p>}
-      <OrderBody o={o} />
+      <OrderBody o={o} farmer={farmer} />
 
       {(o.canAccept || o.canReject || o.canCancel) && (
         <div className="card">

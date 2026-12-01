@@ -15,7 +15,7 @@ The requirements are in `FRS.md` (42 FRs, 13 modules). It is the source of truth
 ## Commands
 ```
 cd client && npm install && npm run dev                          # app on :5173 (needs client/.env, see .env.example)
-cd supabase/tests && npm install && TEST_DATABASE_URL=postgresql://.../harvestx_test npm test   # 218 tests, local Postgres
+cd supabase/tests && npm install && TEST_DATABASE_URL=postgresql://.../harvestx_test npm test   # 279 tests, local Postgres
 bash scripts/publish-pages.sh                                    # build the site into the repo root
 ```
 Tests wipe tables, so `TEST_DATABASE_URL` must point to a database whose name contains "test". Never point it at Supabase.
@@ -76,6 +76,7 @@ Admin/operator exist only for Google-confirmed emails in `staff_allowlist`.
 - Modules 2 + 3 (FR-5 to FR-12) + FR-33/34 (retail prices): DONE (discovery, crop listings, photos, admin review, market prices).
 - Module 4 (FR-13/14/15): DONE (migration 012: buyer<->farmer chat with Realtime + polling, contact masking, block, report, admin reports page `/admin/reports`).
 - Module 6 (FR-19 to FR-22): DONE (migration 014: buyer cart, one order per farmer, farmer accept/reject, buyer cancel, admin list of all orders with filter + search + audit, menu badges; pages `/cart`, `/orders`, `/farmer/orders`, `/admin/orders`). Payment is NOT built (Module 7).
-- Backend rebuilt on Supabase (migrations 004-014, 218 tests, live and verified). Needs: Google provider enabled in Supabase Auth by the owner.
+- Module 7 (FR-23 to FR-25): DONE (migration 015: MOCK payment `pay_order` bKash/Nagad/card, 4 statuses pending/paid/failed/refunded, double-pay blocked by row lock + partial unique index + idempotency key, commission snapshot per payment (5% placeholder, admin-editable + audited), receipt `/orders/:id/receipt`, admin `/admin/payments` with totals + full/partial refund, `admin_complete_order` needs a paid order, `admin_cancel_order` refunds a paid order in the same transaction). Farmer payout is NOT built (Module 9). No real money, no card data stored.
+- Backend rebuilt on Supabase (migrations 004-015, 279 tests, live and verified). Needs: Google provider enabled in Supabase Auth by the owner.
 - Buyer verification document + sign-up role choice: DONE (migration 013, DECISIONS #33).
 - Next: Module 5 onward, see `FRS.md` and `HANDOFF.md` section 7.
