@@ -1,9 +1,17 @@
--- Removes ALL demo data made by demo_data.sql (accounts, profiles, listings, photos, prices, chats, reports). Real users are never touched:
+-- Removes ALL demo data made by demo_data.sql (accounts, profiles, listings, photos, prices, chats, reports, carts, orders). Real users are never touched:
 -- demo accounts are recognised by the e-mail domain @demo.harvestx.test.
 DO $$
 DECLARE ids bigint[];
 BEGIN
   SELECT coalesce(array_agg(id), '{}') INTO ids FROM public.users WHERE email LIKE '%@demo.harvestx.test';
+  -- orders first (they point at listings and people). order_events is append-only (a trigger blocks DELETE), so the trigger is
+  -- switched off just for this clean-up, inside this one transaction, and switched on again at once.
+  ALTER TABLE public.order_events DISABLE TRIGGER trg_order_events_append_only;
+  DELETE FROM public.order_events WHERE order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids)) OR actor_id = ANY (ids);
+  ALTER TABLE public.order_events ENABLE TRIGGER trg_order_events_append_only;
+  DELETE FROM public.order_items WHERE order_id IN (SELECT id FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids));
+  DELETE FROM public.orders WHERE buyer_id = ANY (ids) OR farmer_id = ANY (ids);
+  DELETE FROM public.cart_items WHERE buyer_id = ANY (ids) OR listing_id IN (SELECT id FROM public.listings WHERE farmer_id = ANY (ids));
   -- chat first (messages and reports point at listings and people)
   DELETE FROM public.reports WHERE reporter_id = ANY (ids) OR user_id = ANY (ids)
      OR listing_id IN (SELECT id FROM public.listings WHERE farmer_id = ANY (ids))

@@ -7,7 +7,7 @@ const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 4 
 
 // Everything below the schema is wiped between tests (staff/crops/markets/districts seeds are kept).
 async function reset() {
-  await pool.query(`TRUNCATE reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
+  await pool.query(`TRUNCATE order_events, order_items, orders, cart_items, reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
                      staff_allowlist, audit_logs, public.users RESTART IDENTITY CASCADE`);
   await pool.query('DELETE FROM auth.users');
   await pool.query('DELETE FROM storage.objects');
@@ -132,7 +132,16 @@ async function makeListing(farmer, o = {}) {
   return id;
 }
 
+// A saved delivery address for a buyer (plain SQL). Returns its id.
+async function makeAddress(buyer, { label = 'Shop', line = 'House 5, Road 3', districtId = 1, upazilaName = 'Savar' } = {}) {
+  const up = (await pool.query(`SELECT id FROM upazilas WHERE district_id = $1 AND name_en = $2`, [districtId, upazilaName])).rows[0];
+  const { rows } = await pool.query(
+    `INSERT INTO addresses (user_id, label, address_line, district_id, upazila_id, contact_phone) VALUES ($1,$2,$3,$4,$5,'01712345678') RETURNING id`,
+    [buyer.id, label, line, districtId, up.id]);
+  return Number(rows[0].id);
+}
+
 const sql = (text, params) => pool.query(text, params);
 const close = () => pool.end();
 
-module.exports = { pool, reset, signUp, call, codeOf, sql, rawAs, fakeCardUpload, fakeBuyerDocUpload, fakePhotoUpload, makeFarmer, makeBuyer, makeListing, close };
+module.exports = { pool, reset, signUp, call, codeOf, sql, rawAs, fakeCardUpload, fakeBuyerDocUpload, fakePhotoUpload, makeFarmer, makeBuyer, makeListing, makeAddress, close };
