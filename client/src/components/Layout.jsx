@@ -5,6 +5,7 @@ import { setLanguage } from '../i18n';
 import { api } from '../api';
 import { formatNumber } from '../format';
 import useUnread from './useUnread';
+import useOrderBadges from './useOrderBadges';
 
 export default function Layout({ children }) {
   const { t, i18n } = useTranslation();
@@ -12,6 +13,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const canChat = !!user && ['farmer', 'buyer'].includes(user.role);
   const unread = useUnread(canChat);
+  const badges = useOrderBadges(canChat);   // farmer: new orders, buyer: status news + cart lines
 
   const switchLanguage = async () => {
     const next = i18n.language === 'bn' ? 'en' : 'bn';
@@ -37,10 +39,13 @@ export default function Layout({ children }) {
           {(!user || ['general_user', 'farmer', 'buyer'].includes(user.role)) && <Link to="/search">{t('nav.search')}</Link>}
           {user?.role === 'farmer' && <Link to="/farmer/listings">{t('nav.myListings')}</Link>}
           {canChat && <Link to="/messages">{t('nav.messages')}{unread > 0 && <span className="count-badge" aria-label={t('chat.unreadBadge', { n: formatNumber(unread) })}>{formatNumber(unread)}</span>}</Link>}
+          {user?.role === 'buyer' && <Link to="/cart">{t('nav.cart')}{badges.cart > 0 && <span className="count-badge" aria-label={t('cart.badge', { n: formatNumber(badges.cart) })}>{formatNumber(badges.cart)}</span>}</Link>}
+          {canChat && <Link to={user.role === 'farmer' ? '/farmer/orders' : '/orders'}>{t('nav.orders')}{badges.unread > 0 && <span className="count-badge" aria-label={t('orders.badge', { n: formatNumber(badges.unread) })}>{formatNumber(badges.unread)}</span>}</Link>}
           {user?.role === 'admin' && (<>
             <Link to="/admin">{t('nav.dashboard')}</Link>
             <Link to="/admin/applications">{t('nav.applications')}</Link>
             <Link to="/admin/listings">{t('nav.listings')}</Link>
+            <Link to="/admin/orders">{t('nav.orders')}</Link>
             <Link to="/admin/reports">{t('nav.reports')}</Link>
             <Link to="/admin/prices">{t('nav.prices')}</Link>
             <Link to="/admin/crops">{t('nav.crops')}</Link>

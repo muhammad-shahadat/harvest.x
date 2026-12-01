@@ -29,6 +29,12 @@ import AdminCrops from './pages/AdminCrops';
 import Messages from './pages/Messages';
 import Chat from './pages/Chat';
 import AdminReports from './pages/AdminReports';
+import Cart from './pages/Cart';
+import MyOrders from './pages/MyOrders';
+import OrderDetail from './pages/OrderDetail';
+import FarmerOrders from './pages/FarmerOrders';
+import AdminOrders from './pages/AdminOrders';
+import AdminOrderDetail from './pages/AdminOrderDetail';
 
 // Only logged-in users (optionally only certain roles) can open the page inside.
 function Protected({ roles, children }) {
@@ -89,6 +95,11 @@ export default function App() {
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/messages" element={<Protected roles={['farmer', 'buyer']}><Messages /></Protected>} />
         <Route path="/messages/:id" element={<Protected roles={['farmer', 'buyer']}><Chat /></Protected>} />
+        <Route path="/cart" element={<Protected roles={['buyer']}><Cart /></Protected>} />
+        <Route path="/orders" element={<Protected roles={['buyer']}><MyOrders /></Protected>} />
+        <Route path="/orders/:id" element={<Protected roles={['buyer']}><OrderDetail /></Protected>} />
+        <Route path="/farmer/orders" element={<Protected roles={['farmer']}><FarmerOrders /></Protected>} />
+        <Route path="/farmer/orders/:id" element={<Protected roles={['farmer']}><OrderDetail /></Protected>} />
         <Route path="/farmer/listings" element={<Protected roles={['farmer']}><FarmerListings /></Protected>} />
         <Route path="/farmer/listings/new" element={<Protected roles={['farmer']}><ListingForm /></Protected>} />
         <Route path="/farmer/listings/:id/edit" element={<Protected roles={['farmer']}><ListingForm /></Protected>} />
@@ -99,6 +110,8 @@ export default function App() {
         <Route path="/admin/users" element={<Protected roles={['admin']}><AdminUsers /></Protected>} />
         <Route path="/admin/listings" element={<Protected roles={['admin']}><AdminListings /></Protected>} />
         <Route path="/admin/listings/:id" element={<Protected roles={['admin']}><AdminListingDetail /></Protected>} />
+        <Route path="/admin/orders" element={<Protected roles={['admin']}><AdminOrders /></Protected>} />
+        <Route path="/admin/orders/:id" element={<Protected roles={['admin']}><AdminOrderDetail /></Protected>} />
         <Route path="/admin/reports" element={<Protected roles={['admin']}><AdminReports /></Protected>} />
         <Route path="/admin/prices" element={<Protected roles={['admin']}><AdminPrices /></Protected>} />
         <Route path="/admin/crops" element={<Protected roles={['admin']}><AdminCrops /></Protected>} />

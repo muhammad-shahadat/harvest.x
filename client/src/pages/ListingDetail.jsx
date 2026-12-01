@@ -7,6 +7,7 @@ import { dateOnly, digits, formatNumber, pick } from '../format';
 import { Badge, Price, unitLabel } from '../components/format-bits';
 import PriceSidebar from '../components/PriceSidebar';
 import ReportForm from '../components/ReportForm';
+import AddToCart from '../components/AddToCart';
 import { useAuth } from '../AuthContext';
 
 // FR-7: everything about one listing. No phone number or e-mail is ever shown (C11).
@@ -61,6 +62,7 @@ export default function ListingDetail() {
             </dl>
             {l.description && <><h3>{t('listing.description')}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{l.description}</p></>}
           </div>
+          {user?.role === 'buyer' && (!l.status || l.status === 'live') && <AddToCart listing={l} />}
           <div className="card">
             <h3>{t('listing.farmer')}</h3>
             <p className="farmer-line"><span className="avatar" aria-hidden="true">{l.farmer.name.trim().charAt(0).toUpperCase()}</span><strong>{l.farmer.name}</strong> <span className="badge badge-approved">✓ {t('listing.verifiedFarmer')}</span></p>

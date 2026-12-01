@@ -76,6 +76,9 @@ export default function Home() {
             {user.role === 'farmer' && <Link className="action" to="/farmer/listings"><span className="ico">🌾</span>{t('nav.myListings')}</Link>}
             {user.role === 'farmer' && <Link className="action" to="/farmer/listings/new"><span className="ico">➕</span>{t('myListings.new')}</Link>}
             {user.role === 'buyer' && <Link className="action" to="/search"><span className="ico">🔎</span>{t('nav.search')}</Link>}
+            {user.role === 'buyer' && <Link className="action" to="/cart"><span className="ico">🛒</span>{t('nav.cart')}</Link>}
+            {user.role === 'buyer' && <Link className="action" to="/orders"><span className="ico">📦</span>{t('nav.orders')}</Link>}
+            {user.role === 'farmer' && <Link className="action" to="/farmer/orders"><span className="ico">📦</span>{t('nav.orders')}</Link>}
             {['farmer', 'buyer'].includes(user.role) && <Link className="action" to="/messages"><span className="ico">💬</span>{t('nav.messages')}</Link>}
             <Link className="action" to="/profile"><span className="ico">👤</span>{t('nav.profile')}</Link>
           </div>

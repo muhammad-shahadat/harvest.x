@@ -149,6 +149,24 @@ const routes = [
   ['GET', /^\/api\/admin\/reports$/, (m, { query }) => rpc('admin_list_reports', query)],
   ['POST', /^\/api\/admin\/reports\/(\d+)\/resolve$/, (m, { body }) => rpc('admin_resolve_report', { ...body, reportId: Number(m[1]) })],
 
+  // cart + orders (Module 6): the cart lives in the database; "place order" makes one order per farmer in one transaction
+  ['GET', /^\/api\/cart$/, () => rpc('get_cart')],
+  ['POST', /^\/api\/cart$/, (m, { body }) => rpc('cart_add', body)],
+  ['PUT', /^\/api\/cart\/(\d+)$/, (m, { body }) => rpc('cart_set', { ...body, listingId: Number(m[1]) })],
+  ['DELETE', /^\/api\/cart\/(\d+)$/, (m) => rpc('cart_remove', { listingId: Number(m[1]) })],
+  ['POST', /^\/api\/orders$/, (m, { body }) => rpc('place_order', body)],
+  ['GET', /^\/api\/orders\/unread$/, () => rpc('orders_unread')],
+  ['GET', /^\/api\/orders$/, (m, { query }) => rpc('list_my_orders', query)],
+  ['GET', /^\/api\/orders\/(\d+)$/, (m) => rpc('get_order', { orderId: Number(m[1]) })],
+  ['POST', /^\/api\/orders\/(\d+)\/cancel$/, (m, { body }) => rpc('cancel_order', { ...body, orderId: Number(m[1]) })],
+  ['GET', /^\/api\/farmer\/orders$/, (m, { query }) => rpc('list_farmer_orders', query)],
+  ['POST', /^\/api\/farmer\/orders\/(\d+)\/accept$/, (m) => rpc('farmer_accept_order', { orderId: Number(m[1]) })],
+  ['POST', /^\/api\/farmer\/orders\/(\d+)\/reject$/, (m, { body }) => rpc('farmer_reject_order', { ...body, orderId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/orders$/, (m, { query }) => rpc('admin_list_orders', { ...query, ...(query.beforeId ? { beforeId: Number(query.beforeId) } : {}) })],
+  ['GET', /^\/api\/admin\/orders\/(\d+)$/, (m) => rpc('admin_get_order', { orderId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/orders\/(\d+)\/cancel$/, (m, { body }) => rpc('admin_cancel_order', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/orders\/(\d+)\/complete$/, (m) => rpc('admin_complete_order', { orderId: Number(m[1]) })],
+
   // admin: crops, markets, retail prices
   ['GET', /^\/api\/admin\/crops$/, () => rpc('admin_list_crops')],
   ['POST', /^\/api\/admin\/crops$/, (m, { body }) => rpc('admin_create_crop', body)],
