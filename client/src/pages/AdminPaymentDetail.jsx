@@ -22,6 +22,7 @@ export default function AdminPaymentDetail() {
   const [p, setP] = useState(null);
   const [mode, setMode] = useState('full');     // 'full' | 'partial'
   const [amount, setAmount] = useState('');
+  const [target, setTarget] = useState('auto');   // which money the refund comes from: auto | product | delivery
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -46,8 +47,8 @@ export default function AdminPaymentDetail() {
     setBusy(true); setError(''); setDone('');
     try {
       // full = no amount, the database refunds exactly what is left (so a click after a partial refund is still right)
-      await api(`/api/admin/payments/${id}/refund`, { method: 'POST', body: { reason: reason.trim(), ...(partial ? { amountPoisha: poisha } : {}) } });
-      setReason(''); setAmount(''); setMode('full'); setDone(t('payment.admin.refundedOk')); await load();
+      await api(`/api/admin/payments/${id}/refund`, { method: 'POST', body: { reason: reason.trim(), ...(partial ? { amountPoisha: poisha, target } : {}) } });
+      setReason(''); setAmount(''); setTarget('auto'); setMode('full'); setDone(t('payment.admin.refundedOk')); await load();
     } catch (err) { setError(errorMessage(err)); load(); }
     setBusy(false);
   };
@@ -106,6 +107,11 @@ export default function AdminPaymentDetail() {
               <label htmlFor="refund-amount">{t('payment.admin.refundAmount')}</label>
               <input id="refund-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} maxLength={12} />
               {amountError && <span className="error small">{amountError}</span>}
+              <label htmlFor="refund-target" style={{ marginTop: 10 }}>{t('payment.admin.refundTarget')}</label>
+              <select id="refund-target" value={target} onChange={(e) => setTarget(e.target.value)}>
+                {['auto', 'product', 'delivery'].map((x) => <option key={x} value={x}>{t(`payment.admin.target.${x}`)}</option>)}
+              </select>
+              <small>{t('payment.admin.targetHint')}</small>
             </div>
           )}
           <div className="field">

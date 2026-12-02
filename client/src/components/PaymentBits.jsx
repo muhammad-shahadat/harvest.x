@@ -21,14 +21,14 @@ export function UnpaidBadge() {
   return <span className="badge badge-pay-unpaid">{t('payment.unpaid')}</span>;
 }
 
-// FR-23: show every part of the price before paying. Delivery charge, platform fee and discount are 0 until Module 8 / the admin sets them.
-export function AmountLines({ product, fee = 0, total, paid }) {
+// FR-23: show every part of the price before paying. The delivery charge is confirmed by HarvestX staff (Module 8); platform fee and discount stay 0.
+export function AmountLines({ product, delivery = 0, fee = 0, total, paid }) {
   const { t } = useTranslation();
   return (
     <table className="pay-lines">
       <tbody>
         <tr><th>{t('payment.lines.items')}</th><td>{formatBdt(product)}</td></tr>
-        <tr><th>{t('payment.lines.delivery')}</th><td>{formatBdt(0)}</td></tr>
+        <tr><th>{t('payment.lines.delivery')}</th><td>{formatBdt(delivery)}</td></tr>
         <tr><th>{t('payment.lines.fee')}</th><td>{formatBdt(fee)}</td></tr>
         <tr><th>{t('payment.lines.discount')}</th><td>{formatBdt(0)}</td></tr>
       </tbody>
@@ -70,6 +70,8 @@ export function PaymentCard({ o, role }) {
         <h3>{t('payment.paymentTitle')} {p && <PaymentBadge status={p.status} />}</h3>
         <p className="pay-big">{t('payment.farmerReceive', { net: formatBdt(fm.netPoisha) })}</p>
         <p className="muted small">{t('payment.farmerDetail', { product: formatBdt(o.subtotalPoisha), commission: formatBdt(fm.commissionPoisha), pct: bpsText(fm.commissionBps) })}</p>
+        {fm.deductionPoisha > 0 && <p className="muted small">{t('payment.farmerDeduction', { amount: formatBdt(fm.deductionPoisha) })}</p>}
+        {o.payout && <p className="muted small"><Link to="/farmer/payouts">{t('payout.status.' + o.payout.status)} · {formatBdt(o.payout.amountPoisha)}</Link></p>}
         <p className="muted small">{p?.status === 'refunded' ? t('payment.farmerRefunded') : fm.paid ? t('payment.farmerPaid') : t('payment.farmerUnpaid')}</p>
       </div>
     );
@@ -77,6 +79,8 @@ export function PaymentCard({ o, role }) {
 
   if (role === 'admin') {
     if (!p) return o.status === 'accepted' ? <div className="card pay-card"><h3>{t('payment.paymentTitle')} <UnpaidBadge /></h3></div> : null;
+    // an operator works with deliveries but never sees money details (the database sends him only the status)
+    if (p.commissionBps === undefined) return <div className="card pay-card"><h3>{t('payment.paymentTitle')} <PaymentBadge status={p.status} /></h3></div>;
     return (
       <div className="card pay-card">
         <h3>{t('payment.paymentTitle')} <PaymentBadge status={p.status} /></h3>
@@ -84,7 +88,9 @@ export function PaymentCard({ o, role }) {
           <dt>{t('payment.methodLabel')}</dt><dd>{t(`payment.methods.${p.method}`)}</dd>
           <dt>{t('payment.lines.paid')}</dt><dd>{formatBdt(p.amountPoisha)}</dd>
           <dt>{t('payment.admin.commission', { pct: bpsText(p.commissionBps) })}</dt><dd>{formatBdt(p.commissionPoisha)}</dd>
-          <dt>{t('payment.admin.farmerNet')}</dt><dd>{formatBdt(p.farmerNetPoisha)}</dd>
+          {p.deliveryChargePoisha > 0 && <><dt>{t('payment.lines.delivery')}</dt><dd>{formatBdt(p.deliveryChargePoisha)}</dd></>}
+          {p.deductionPoisha > 0 && <><dt>{t('payment.admin.deduction')}</dt><dd>{formatBdt(p.deductionPoisha)}</dd></>}
+          <dt>{t('payment.admin.farmerNet')}</dt><dd>{formatBdt(p.farmerOwedPoisha ?? p.farmerNetPoisha)}</dd>
           {p.refundedPoisha > 0 && <><dt>{t('payment.refunded')}</dt><dd>{formatBdt(p.refundedPoisha)}</dd></>}
         </dl>
         <div className="my-actions"><Link className="btn btn-small" to={`/admin/payments/${p.id}`}>{t('payment.admin.openPayment')}</Link></div>
@@ -94,6 +100,7 @@ export function PaymentCard({ o, role }) {
 
   // ---- buyer ----
   if (!p && !o.canPay) {
+    if (o.awaitingDeliveryCharge) return <div className="card pay-card"><h3>{t('payment.paymentTitle')}</h3><p className="muted">{t('delivery.awaitingCharge')}</p></div>;
     return o.status === 'placed' ? <div className="card pay-card"><h3>{t('payment.paymentTitle')}</h3><p className="muted">{t('payment.payAfterAccept')}</p></div> : null;
   }
   return (
@@ -102,7 +109,8 @@ export function PaymentCard({ o, role }) {
       {p?.status === 'failed' && <p className="error">{t('payment.failedNote')}</p>}
       {o.canPay && (
         <>
-          <p className="pay-big">{t('payment.dueAmount')}: <strong>{formatBdt(o.subtotalPoisha)}</strong></p>
+          <p className="pay-big">{t('payment.dueAmount')}: <strong>{formatBdt(o.subtotalPoisha + (o.deliveryChargePoisha || 0))}</strong></p>
+          <p className="muted small">{t('payment.includesDelivery', { items: formatBdt(o.subtotalPoisha), delivery: formatBdt(o.deliveryChargePoisha || 0) })}</p>
           <p className="muted small">{t('payment.payHint')}</p>
           <div className="my-actions"><Link className="btn btn-gold" to={`/orders/${o.id}/pay`}>{p?.status === 'failed' ? t('payment.payAgain') : t('payment.payNow')}</Link></div>
         </>

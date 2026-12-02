@@ -8,14 +8,14 @@ The requirements are in `FRS.md` (42 FRs, 13 modules). It is the source of truth
 - `client/`: React 19 + Vite, react-router, react-i18next (Bangla `bn` default + English `en`). Published on GitHub Pages from the repo root (`bash scripts/publish-pages.sh`, then commit the generated `index.html`, `404.html`, `assets/`).
 - **No backend server.** The database IS the backend: `supabase/migrations/` (Postgres on Supabase). **Raw SQL / PL/pgSQL only. NO Prisma, NO ORM, NO query builder.** The browser calls `supabase.rpc(name, { p })` through the route table in `client/src/api.js`.
 - Auth: **Supabase Auth: Google + e-mail/password** (NOT mobile OTP; staff promotion stays Google-only). `public.users.auth_id` links to `auth.users`; our role/status live in `public.users`.
-- Files: Supabase Storage (`farmer-cards` + `buyer-documents` private, `listing-images` public). Edge Functions only if something truly cannot be done in SQL.
+- Files: Supabase Storage (`farmer-cards` + `buyer-documents` + `delivery-proofs` private, `listing-images` public). Edge Functions only if something truly cannot be done in SQL.
 - Real-time (later modules): Supabase Realtime (instead of Socket.io).
 - Payment and AI image check: MOCK, as SQL functions (`private.image_check`; payment later).
 
 ## Commands
 ```
 cd client && npm install && npm run dev                          # app on :5173 (needs client/.env, see .env.example)
-cd supabase/tests && npm install && TEST_DATABASE_URL=postgresql://.../harvestx_test npm test   # 279 tests, local Postgres
+cd supabase/tests && npm install && TEST_DATABASE_URL=postgresql://.../harvestx_test npm test   # 334 tests, local Postgres
 bash scripts/publish-pages.sh                                    # build the site into the repo root
 ```
 Tests wipe tables, so `TEST_DATABASE_URL` must point to a database whose name contains "test". Never point it at Supabase.
@@ -76,7 +76,8 @@ Admin/operator exist only for Google-confirmed emails in `staff_allowlist`.
 - Modules 2 + 3 (FR-5 to FR-12) + FR-33/34 (retail prices): DONE (discovery, crop listings, photos, admin review, market prices).
 - Module 4 (FR-13/14/15): DONE (migration 012: buyer<->farmer chat with Realtime + polling, contact masking, block, report, admin reports page `/admin/reports`).
 - Module 6 (FR-19 to FR-22): DONE (migration 014: buyer cart, one order per farmer, farmer accept/reject, buyer cancel, admin list of all orders with filter + search + audit, menu badges; pages `/cart`, `/orders`, `/farmer/orders`, `/admin/orders`). Payment is NOT built (Module 7).
-- Module 7 (FR-23 to FR-25): DONE (migration 015: MOCK payment `pay_order` bKash/Nagad/card, 4 statuses pending/paid/failed/refunded, double-pay blocked by row lock + partial unique index + idempotency key, commission snapshot per payment (5% placeholder, admin-editable + audited), receipt `/orders/:id/receipt`, admin `/admin/payments` with totals + full/partial refund, `admin_complete_order` needs a paid order, `admin_cancel_order` refunds a paid order in the same transaction). Farmer payout is NOT built (Module 9). No real money, no card data stored.
-- Backend rebuilt on Supabase (migrations 004-015, 279 tests, live and verified). Needs: Google provider enabled in Supabase Auth by the owner.
+- Module 7 (FR-23 to FR-25): DONE (migration 015: MOCK payment `pay_order` bKash/Nagad/card, 4 statuses pending/paid/failed/refunded, double-pay blocked by row lock + partial unique index + idempotency key, commission snapshot per payment (5% placeholder, admin-editable + audited), receipt `/orders/:id/receipt`, admin `/admin/payments` with totals + full/partial refund, `admin_complete_order` needs a paid order, `admin_cancel_order` refunds a paid order in the same transaction). No real money, no card data stored.
+- Modules 8 + 9 (FR-26 to FR-32): DONE IN CODE, live apply pending (migration 016, DECISIONS #43-#50): delivery with HarvestX's OWN vehicles (delivery charge = HarvestX income), staff confirm charge + dates, pickup record with shortage refund, shipment status + proof photos, buyer accept / report problem (24 h, lazy auto-accept), admin complaint resolution, farmer payout details (encrypted), manual payouts (pending/processing/paid/failed/reversed), `/admin/income`. Pages `/staff/deliveries`, `/staff/orders/:id`, `/staff/vehicles`, `/admin/delivery`, `/farmer/payouts`, `/admin/payouts`, `/admin/income`. `admin_complete_order` is closed (`USE_DELIVERY_FLOW`). Not built: real gateway or payout API, driver app/GPS, notifications, multi-order trucks (Module 5).
+- Backend rebuilt on Supabase (migrations 004-016, 334 tests; 004-015 live and verified, 016 written and tested locally, NOT applied live yet). Needs: Google provider enabled in Supabase Auth by the owner.
 - Buyer verification document + sign-up role choice: DONE (migration 013, DECISIONS #33).
-- Next: Module 5 onward, see `FRS.md` and `HANDOFF.md` section 7.
+- Next: apply migration 016 live (MCP), then Module 5 onward, see `FRS.md` and `HANDOFF.md` section 7.

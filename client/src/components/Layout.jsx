@@ -41,12 +41,19 @@ export default function Layout({ children }) {
           {canChat && <Link to="/messages">{t('nav.messages')}{unread > 0 && <span className="count-badge" aria-label={t('chat.unreadBadge', { n: formatNumber(unread) })}>{formatNumber(unread)}</span>}</Link>}
           {user?.role === 'buyer' && <Link to="/cart">{t('nav.cart')}{badges.cart > 0 && <span className="count-badge" aria-label={t('cart.badge', { n: formatNumber(badges.cart) })}>{formatNumber(badges.cart)}</span>}</Link>}
           {canChat && <Link to={user.role === 'farmer' ? '/farmer/orders' : '/orders'}>{t('nav.orders')}{badges.unread > 0 && <span className="count-badge" aria-label={t('orders.badge', { n: formatNumber(badges.unread) })}>{formatNumber(badges.unread)}</span>}</Link>}
+          {user?.role === 'farmer' && <Link to="/farmer/payouts">{t('nav.payouts')}</Link>}
+          {user?.role === 'operator' && (<>
+            <Link to="/staff/deliveries">{t('nav.deliveries')}</Link>
+            <Link to="/staff/vehicles">{t('nav.vehicles')}</Link>
+          </>)}
           {user?.role === 'admin' && (<>
             <Link to="/admin">{t('nav.dashboard')}</Link>
             <Link to="/admin/applications">{t('nav.applications')}</Link>
             <Link to="/admin/listings">{t('nav.listings')}</Link>
             <Link to="/admin/orders">{t('nav.orders')}</Link>
+            <Link to="/staff/deliveries">{t('nav.deliveries')}</Link>
             <Link to="/admin/payments">{t('nav.payments')}</Link>
+            <Link to="/admin/payouts">{t('nav.payouts')}</Link>
             <Link to="/admin/reports">{t('nav.reports')}</Link>
             <Link to="/admin/prices">{t('nav.prices')}</Link>
             <Link to="/admin/crops">{t('nav.crops')}</Link>

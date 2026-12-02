@@ -60,7 +60,7 @@ export default function Receipt() {
         <table className="pay-lines receipt-totals">
           <tbody>
             <tr><th>{t('payment.lines.items')}</th><td>{formatBdt(p.productPoisha)}</td></tr>
-            <tr><th>{t('payment.lines.delivery')}</th><td>{formatBdt(0)}</td></tr>
+            <tr><th>{t('payment.lines.delivery')}</th><td>{formatBdt(p.deliveryChargePoisha || 0)}</td></tr>
             <tr><th>{t('payment.lines.fee')}</th><td>{formatBdt(p.platformFeePoisha)}</td></tr>
             <tr><th>{t('payment.lines.discount')}</th><td>{formatBdt(0)}</td></tr>
             <tr className="pay-total"><th>{t('payment.lines.paid')}</th><td>{formatBdt(p.amountPoisha)}</td></tr>

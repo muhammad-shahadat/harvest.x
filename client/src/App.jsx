@@ -15,7 +15,6 @@ import AdminHome from './pages/AdminHome';
 import AdminApplications from './pages/AdminApplications';
 import AdminApplicationDetail from './pages/AdminApplicationDetail';
 import AdminUsers from './pages/AdminUsers';
-import ComingSoon from './pages/ComingSoon';
 import DistrictPage from './pages/DistrictPage';
 import UpazilaPage from './pages/UpazilaPage';
 import Search from './pages/Search';
@@ -39,6 +38,14 @@ import Receipt from './pages/Receipt';
 import AdminPayments from './pages/AdminPayments';
 import AdminPaymentDetail from './pages/AdminPaymentDetail';
 import AdminOrderDetail from './pages/AdminOrderDetail';
+import StaffDeliveries from './pages/StaffDeliveries';
+import StaffOrder from './pages/StaffOrder';
+import StaffVehicles from './pages/StaffVehicles';
+import FarmerPayouts from './pages/FarmerPayouts';
+import AdminPayouts from './pages/AdminPayouts';
+import AdminPayoutDetail from './pages/AdminPayoutDetail';
+import AdminIncome from './pages/AdminIncome';
+import AdminDelivery from './pages/AdminDelivery';
 
 // Only logged-in users (optionally only certain roles) can open the page inside.
 function Protected({ roles, children }) {
@@ -106,6 +113,7 @@ export default function App() {
         <Route path="/orders/:id/receipt" element={<Protected roles={['buyer']}><Receipt /></Protected>} />
         <Route path="/farmer/orders" element={<Protected roles={['farmer']}><FarmerOrders /></Protected>} />
         <Route path="/farmer/orders/:id" element={<Protected roles={['farmer']}><OrderDetail /></Protected>} />
+        <Route path="/farmer/payouts" element={<Protected roles={['farmer']}><FarmerPayouts /></Protected>} />
         <Route path="/farmer/listings" element={<Protected roles={['farmer']}><FarmerListings /></Protected>} />
         <Route path="/farmer/listings/new" element={<Protected roles={['farmer']}><ListingForm /></Protected>} />
         <Route path="/farmer/listings/:id/edit" element={<Protected roles={['farmer']}><ListingForm /></Protected>} />
@@ -123,7 +131,14 @@ export default function App() {
         <Route path="/admin/reports" element={<Protected roles={['admin']}><AdminReports /></Protected>} />
         <Route path="/admin/prices" element={<Protected roles={['admin']}><AdminPrices /></Protected>} />
         <Route path="/admin/crops" element={<Protected roles={['admin']}><AdminCrops /></Protected>} />
-        <Route path="/operator" element={<Protected roles={['operator']}><ComingSoon /></Protected>} />
+        <Route path="/admin/payouts" element={<Protected roles={['admin']}><AdminPayouts /></Protected>} />
+        <Route path="/admin/payouts/:id" element={<Protected roles={['admin']}><AdminPayoutDetail /></Protected>} />
+        <Route path="/admin/income" element={<Protected roles={['admin']}><AdminIncome /></Protected>} />
+        <Route path="/admin/delivery" element={<Protected roles={['admin']}><AdminDelivery /></Protected>} />
+        <Route path="/staff/deliveries" element={<Protected roles={['admin', 'operator']}><StaffDeliveries /></Protected>} />
+        <Route path="/staff/orders/:id" element={<Protected roles={['admin', 'operator']}><StaffOrder /></Protected>} />
+        <Route path="/staff/vehicles" element={<Protected roles={['admin', 'operator']}><StaffVehicles /></Protected>} />
+        <Route path="/operator" element={<Navigate to="/staff/deliveries" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

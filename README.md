@@ -11,7 +11,7 @@ React app shorashori Supabase-er shathe kotha bole. Shob business rule **databas
 harvestx/
 ├── README.md  FRS.md  CLAUDE.md  DECISIONS.md  HANDOFF.md
 ├── supabase/
-│   ├── migrations/        <- DATABASE: numbered .sql file (001..009). Eta-i backend.
+│   ├── migrations/        <- DATABASE: numbered .sql file (001..016). Eta-i backend.
 │   │   ├── 001-003        table, jela/upazila seed, crop/listing/price
 │   │   ├── 004            Supabase Auth link, helper function (private schema), error format
 │   │   ├── 005            public browse function (login lagbe na)
@@ -22,8 +22,9 @@ harvestx/
 │   │   ├── 012            chat: conversation, message, block, report (FR-13/14/15)
 │   │   ├── 013            buyer verification document (private bucket buyer-documents)
 │   │   ├── 014            cart + order (farmer accept/reject, buyer cancel, admin orders)
-│   │   └── 015            MOCK payment, receipt, commission, refund (FR-23/24/25)
-│   └── tests/             <- 279 automatic test (local Postgres-e chole, supabase_shim.sql Supabase-er nokol)
+│   │   ├── 015            MOCK payment, receipt, commission, refund (FR-23/24/25)
+│   │   └── 016            delivery (own vehicles), pickup record, complaint, farmer payout, HarvestX income (FR-26..32)
+│   └── tests/             <- 334 automatic test (local Postgres-e chole, supabase_shim.sql Supabase-er nokol)
 ├── client/                <- FRONTEND (React + Vite), supabase-js diye database-e kotha bole
 │   ├── .env.example       <- eta copy kore ".env" banabi
 │   └── src/  api.js (URL -> database function table)  supabase.js  AuthContext.jsx  pages/  components/  locales/ (bn, en)
@@ -159,6 +160,13 @@ Site: `https://muhammad-shahadat.github.io/harvest.x/`.
 | FR-12 Admin listing approve/reject/takedown | Haan | `admin_review_listing`, `admin_takedown_listing` |
 | FR-33, FR-34 Bazar-dor + admin dam entry | Haan | `retail_prices`, `admin_*_retail_price` |
 | FR-36 (ongsho) crop/market/user/audit | Ongsho | `admin_*_crop`, `admin_*_market` |
+| FR-26 Delivery charge (route rate, staff confirm) + unsupported route | Haan | `admin_save_route`, `staff_set_delivery`, `suggest_charge` |
+| FR-27 Vehicle assign, farmer pickup details + ready | Haan | `staff_assign_vehicle`, `farmer_save_pickup` |
+| FR-28 Pickup record (quantity, grade A/B/C, photo), shortage refund | Haan | `staff_record_pickup` |
+| FR-29 Shipment status + recipient/photo proof | Haan | `staff_update_shipment`, `get_proof_path` |
+| FR-30 Buyer accept / report problem, 24h auto-accept, admin resolve | Haan | `buyer_accept_delivery`, `buyer_report_problem`, `admin_resolve_complaint` |
+| FR-31 Farmer payout details (encrypted), settlement, net payable | Haan | `farmer_save_payout_details`, `farmer_owed` |
+| FR-32 Payout record (pending/processing/paid/failed/reversed), income page | Haan | `admin_payout_action`, `admin_income` |
 
 ### Security
 - Table gulo-te RLS on, **kono policy nei**; shob access SQL function diye. Anon (login chhara) shudhu 9 ta public read function chalate pare.

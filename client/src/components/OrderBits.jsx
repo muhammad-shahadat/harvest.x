@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { formatBdt, formatNumber } from '../format';
 import { formatDate } from '../i18n';
 import { PaymentBadge, UnpaidBadge, PaymentCard } from './PaymentBits';
+import { DeliveryCard, ComplaintCard, StageBadge } from './DeliveryBits';
 
 export const ORDER_STATUSES = ['placed', 'accepted', 'completed', 'rejected', 'cancelled'];
 
@@ -33,6 +34,7 @@ export function OrderRow({ o, to, who }) {
               {o.needsAction && <span className="badge badge-pending">{t('orders.needsAnswer')}</span>}
               {o.unseen && <span className="badge badge-upcoming">{t('orders.updated')}</span>}
               <OrderBadge status={o.status} />
+              {o.status === 'accepted' && <StageBadge stage={o.stage} />}
               {o.paymentStatus ? <PaymentBadge status={o.paymentStatus} /> : o.status === 'accepted' && <UnpaidBadge />}
             </span>
           </span>
@@ -51,6 +53,7 @@ export function OrderRow({ o, to, who }) {
 
 // The body of one order: people, items, delivery address, history. Used by the buyer, farmer and admin detail pages.
 // No phone number or e-mail is ever in the data (C11), so there is nothing to hide here.
+// admin = admin or operator (staff pages), farmer = the farmer's page, neither = the buyer.
 export function OrderBody({ o, admin, farmer }) {
   const { t, i18n } = useTranslation();
   const bn = i18n.language === 'bn';
@@ -62,6 +65,7 @@ export function OrderBody({ o, admin, farmer }) {
         <dl className="kv">
           <dt>{t('orders.buyer')}</dt><dd>{o.buyerName}</dd>
           <dt>{t('orders.farmer')}</dt><dd>{o.farmerName}</dd>
+          {o.status === 'completed' && o.acceptedVia && <><dt>{t('delivery.acceptedLabel')}</dt><dd>{t(`delivery.acceptedVia.${o.acceptedVia}`)} · {formatDate(o.acceptedAt)}</dd></>}
           {o.statusReason && <><dt>{t('orders.reason')}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{o.statusReason}</dd></>}
           {o.buyerNote && <><dt>{t('orders.buyerNote')}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{o.buyerNote}</dd></>}
         </dl>
@@ -89,6 +93,8 @@ export function OrderBody({ o, admin, farmer }) {
       </div>
 
       <PaymentCard o={o} role={admin ? 'admin' : farmer ? 'farmer' : 'buyer'} />
+      <DeliveryCard o={o} role={admin ? 'staff' : farmer ? 'farmer' : 'buyer'} />
+      <ComplaintCard o={o} role={admin ? 'staff' : farmer ? 'farmer' : 'buyer'} />
 
       <div className="card">
         <h3>{t('orders.deliverTo')}</h3>

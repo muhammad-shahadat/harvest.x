@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext';
 import { errorMessage } from '../i18n';
 import { OrderBody, ReasonBox } from '../components/OrderBits';
 import { pingOrders } from '../components/useOrderBadges';
+import { PickupForm, BuyerDeliveryBox } from '../components/DeliveryForms';
 
 // Module 6: one order, for the buyer (/orders/:id) or the farmer (/farmer/orders/:id). Same page, different buttons:
 // the database says which actions are allowed (canCancel / canAccept / canReject) and checks them again when clicked.
@@ -39,6 +40,8 @@ export default function OrderDetail() {
       {done && <p className="success">{done}</p>}
       {error && <p className="error">{error}</p>}
       <OrderBody o={o} farmer={farmer} />
+      {farmer && o.canFarmerPickup && <PickupForm o={o} onDone={async (msg) => { setDone(msg); await load(); }} />}
+      {!farmer && (o.canBuyerAccept || o.canBuyerReport) && <BuyerDeliveryBox o={o} onDone={async (msg) => { if (msg) setDone(msg); await load(); }} />}
 
       {(o.canAccept || o.canReject || o.canCancel) && (
         <div className="card">

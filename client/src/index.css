@@ -417,3 +417,35 @@ html[lang='en'] .steps li::before { content: counter(step); }
   .receipt.card { border: 0; box-shadow: none; padding: 0; max-width: none; }
   .receipt-demo { background: #fff; border: 1px solid #999; }
 }
+
+/* ---- Module 8 + 9: delivery, complaints, payouts, income ---- */
+.badge-stage-to_set, .badge-stage-await_pay, .badge-stage-to_assign, .badge-stage-to_pickup { background: var(--amber-soft); color: var(--amber-ink); }
+.badge-stage-on_the_way, .badge-stage-inspection { background: var(--water-soft); color: var(--water); }
+.badge-stage-complaint { background: var(--chili-soft); color: var(--chili); }
+.badge-stage-done { background: var(--paddy-soft); color: #1d5a37; }
+.badge-ship-scheduled, .badge-ship-picked_up { background: var(--amber-soft); color: var(--amber-ink); }
+.badge-ship-in_transit { background: var(--water-soft); color: var(--water); }
+.badge-ship-delivered { background: var(--paddy-soft); color: #1d5a37; }
+.badge-ship-delivery_attempted, .badge-ship-delivery_exception { background: var(--chili-soft); color: var(--chili); }
+.badge-payout-pending { background: var(--amber-soft); color: var(--amber-ink); }
+.badge-payout-processing { background: var(--water-soft); color: var(--water); }
+.badge-payout-paid { background: var(--paddy-soft); color: #1d5a37; }
+.badge-payout-failed { background: var(--chili-soft); color: var(--chili); }
+.badge-payout-reversed { background: #e8ece8; color: var(--muted); }
+
+/* the four steps of a delivery: a simple line, the current step is gold */
+.ship-steps { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; counter-reset: step; }
+.ship-steps li { position: relative; padding-top: 14px; font-size: 0.88rem; text-align: center; color: var(--muted); border-top: 4px solid var(--line-strong); }
+.ship-steps li.done { color: #1d5a37; border-top-color: var(--paddy); }
+.ship-steps li.now { color: var(--river); font-weight: 700; border-top-color: var(--jute); }
+.ship-history { margin-top: 12px; }
+.ship-history summary { cursor: pointer; font-weight: 600; color: var(--river); }
+.order-items tr.short td { color: var(--chili); }
+.delivery-decide { border-left: 4px solid var(--jute); }
+.complaint-card { border-left: 4px solid var(--chili); }
+.settle td, .settle th { white-space: nowrap; }   /* the table scrolls sideways on a phone instead of wrapping every cell */
+
+@media (max-width: 520px) {
+  .ship-steps { grid-template-columns: repeat(2, 1fr); }
+  .ship-steps li { font-size: 0.82rem; }
+}

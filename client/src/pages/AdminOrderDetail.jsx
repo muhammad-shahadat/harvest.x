@@ -6,7 +6,7 @@ import { errorMessage } from '../i18n';
 import { OrderBody, ReasonBox } from '../components/OrderBits';
 
 // Module 6: admin view of one order. Two actions, both written to the audit log by the database:
-// cancel (placed or accepted, reason required; the stock goes back) and mark completed (accepted only; demo shortcut until delivery exists).
+// cancel (placed or accepted before the pickup, reason required; the stock goes back). Completing an order is the delivery flow's job (Module 8).
 export default function AdminOrderDetail() {
   const { id } = useParams();
   const { t } = useTranslation();
@@ -34,10 +34,10 @@ export default function AdminOrderDetail() {
       {done && <p className="success">{done}</p>}
       {error && <p className="error">{error}</p>}
       <OrderBody o={o} admin />
-      {(o.canAdminComplete || o.canAdminCancel) && (
+      {(o.status === 'accepted' || o.status === 'completed' || o.canAdminCancel) && (
         <div className="card">
           <div className="my-actions order-actions">
-            {o.canAdminComplete && <button className="btn btn-primary" disabled={busy} onClick={() => { if (window.confirm(t('orders.completeConfirm'))) run(`/api/admin/orders/${o.id}/complete`, {}, 'orders.completedOk'); }}>{t('orders.markCompleted')}</button>}
+            {o.status !== 'placed' && o.status !== 'rejected' && o.status !== 'cancelled' && <Link className="btn btn-primary" to={`/staff/orders/${o.id}`}>{t('delivery.openDelivery')}</Link>}
             {o.canAdminCancel && <button className="btn btn-danger" disabled={busy} onClick={() => setCancelling(!cancelling)}>{t('orders.adminCancel')}</button>}
           </div>
           <p className="muted small">{t('orders.adminHint')}</p>

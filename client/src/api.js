@@ -176,6 +176,35 @@ const routes = [
   ['GET', /^\/api\/admin\/settings$/, () => rpc('admin_get_settings')],
   ['PUT', /^\/api\/admin\/settings\/commission$/, (m, { body }) => rpc('admin_set_commission', body)],
 
+  // delivery (Module 8): staff (admin + operator), farmer pickup details, buyer accept / report a problem
+  ['GET', /^\/api\/staff\/deliveries$/, (m, { query }) => rpc('staff_list_deliveries', { ...query, ...qNum(query, 'beforeId') })],
+  ['GET', /^\/api\/staff\/orders\/(\d+)$/, (m) => rpc('staff_get_order', { orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/delivery$/, (m, { body }) => rpc('staff_set_delivery', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/vehicle$/, (m, { body }) => rpc('staff_assign_vehicle', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/pickup$/, (m, { body, form }) => withProof('staff_record_pickup', form, 'proofPath', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/shipment$/, (m, { body, form }) => withProof('staff_update_shipment', form, 'proofPath', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/transport-cost$/, (m, { body }) => rpc('staff_set_transport_cost', { ...body, orderId: Number(m[1]) })],
+  ['GET', /^\/api\/staff\/vehicles$/, () => rpc('staff_list_vehicles')],
+  ['POST', /^\/api\/staff\/vehicles$/, (m, { body }) => rpc('staff_save_vehicle', body)],
+  ['POST', /^\/api\/farmer\/orders\/(\d+)\/pickup$/, (m, { body }) => rpc('farmer_save_pickup', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/orders\/(\d+)\/accept-delivery$/, (m) => rpc('buyer_accept_delivery', { orderId: Number(m[1]) })],
+  ['POST', /^\/api\/orders\/(\d+)\/report-problem$/, (m, { body, form }) => withProof('buyer_report_problem', form, 'photoPath', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/complaints\/(\d+)\/resolve$/, (m, { body }) => rpc('admin_resolve_complaint', { ...body, complaintId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/routes$/, () => rpc('admin_list_routes')],
+  ['POST', /^\/api\/admin\/routes$/, (m, { body }) => rpc('admin_save_route', body)],
+  ['PUT', /^\/api\/admin\/settings\/delivery$/, (m, { body }) => rpc('admin_set_delivery_settings', body)],
+
+  // farmer payout (Module 9): where to be paid, the settlement list; admin: verify details, payout queue, income
+  ['GET', /^\/api\/farmer\/payout-details$/, () => rpc('farmer_get_payout_details')],
+  ['PUT', /^\/api\/farmer\/payout-details$/, (m, { body }) => rpc('farmer_save_payout_details', body)],
+  ['GET', /^\/api\/farmer\/payouts$/, () => rpc('list_my_payouts')],
+  ['GET', /^\/api\/admin\/farmers\/(\d+)\/payout-number$/, (m) => rpc('admin_reveal_payout_number', { farmerId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/farmers\/(\d+)\/verify-payout-details$/, (m, { body }) => rpc('admin_verify_payout_details', { ...body, farmerId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/payouts$/, (m, { query }) => rpc('admin_list_payouts', { ...query, ...qNum(query, 'beforeId') })],
+  ['GET', /^\/api\/admin\/payouts\/(\d+)$/, (m) => rpc('admin_get_payout', { payoutId: Number(m[1]) })],
+  ['POST', /^\/api\/admin\/payouts\/(\d+)\/action$/, (m, { body }) => rpc('admin_payout_action', { ...body, payoutId: Number(m[1]) })],
+  ['GET', /^\/api\/admin\/income$/, () => rpc('admin_income')],
+
   // admin: crops, markets, retail prices
   ['GET', /^\/api\/admin\/crops$/, () => rpc('admin_list_crops')],
   ['POST', /^\/api\/admin\/crops$/, (m, { body }) => rpc('admin_create_crop', body)],
@@ -246,6 +275,21 @@ async function addListingImage(listingId, form) {
   }
 }
 
+// Module 8: a proof photo (pickup, delivery, complaint) goes to the private bucket delivery-proofs first; the function then gets its path
+// and checks the file is in the caller's own folder. If the database refuses, the new file is removed again.
+async function withProof(fn, form, key, body = {}) {
+  const p = { ...body };
+  const file = form && form.get('proof');
+  if (file && file.size) p[key] = await upload('delivery-proofs', file);
+  try {
+    return await rpc(fn, p);
+  } catch (e) {
+    if (p[key] && !(form && form.get('keep'))) await supabase.storage.from('delivery-proofs').remove([p[key]]).catch(() => {});
+    throw e;
+  }
+}
+const qNum = (query, k) => (query[k] ? { [k]: Number(query[k]) } : {});
+
 // body = plain object, or form = FormData (file upload). Query strings become the function argument.
 export async function api(path, { method = 'GET', body, form } = {}) {
   const [pathname, qs] = path.split('?');
@@ -266,6 +310,14 @@ export async function fetchImageUrl(path) {
   const buyer = m[1] === 'buyers';
   const { path: objectPath } = await rpc(buyer ? 'admin_buyer_document_path' : 'admin_card_image_path', { userId: Number(m[2]) });
   const { data, error } = await supabase.storage.from(buyer ? 'buyer-documents' : 'farmer-cards').createSignedUrl(objectPath, 60);
+  if (error) throw new ApiError(404, 'IMAGE_LOAD_FAILED', 'Could not load image');
+  return data.signedUrl;
+}
+
+// Proof photo (pickup / delivery / complaint): the database says whether this person may see it, then we get a link that lives 60 seconds.
+export async function fetchProofUrl(orderId, kind) {
+  const { path } = await rpc('get_proof_path', { orderId, kind });
+  const { data, error } = await supabase.storage.from('delivery-proofs').createSignedUrl(path, 60);
   if (error) throw new ApiError(404, 'IMAGE_LOAD_FAILED', 'Could not load image');
   return data.signedUrl;
 }

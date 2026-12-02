@@ -7,7 +7,7 @@ const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 4 
 
 // Everything below the schema is wiped between tests (staff/crops/markets/districts seeds are kept).
 async function reset() {
-  await pool.query(`TRUNCATE refunds, payments, order_events, order_items, orders, cart_items, reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
+  await pool.query(`TRUNCATE payout_events, payouts, payout_details, complaints, settlements, pickup_items, shipment_events, shipments, vehicles, delivery_routes, refunds, payments, order_events, order_items, orders, cart_items, reports, user_blocks, messages, conversations, retail_prices, listing_images, listings, verification_events, addresses, buyer_profiles, farmer_profiles,
                      staff_allowlist, audit_logs, public.users RESTART IDENTITY CASCADE`);
   // TRUNCATE users ... CASCADE also empties platform_settings (it points at users), so put the one settings row back: 5%
   await pool.query(`INSERT INTO platform_settings (id, commission_bps) VALUES (1, 500) ON CONFLICT (id) DO UPDATE SET commission_bps = 500, updated_by = NULL`);
@@ -95,6 +95,15 @@ async function fakePhotoUpload(who, size = 120000) {
   return path;
 }
 
+// A fake delivery proof / complaint photo: a row in storage.objects of the caller's own folder (bucket delivery-proofs).
+let proofNo = 0;
+async function fakeProofUpload(who) {
+  const path = `${who.authId}/proof${++proofNo}.jpg`;
+  await pool.query(`INSERT INTO storage.objects (bucket_id, name, owner, metadata) VALUES ('delivery-proofs', $1, $2, $3)`,
+    [path, who.authId, JSON.stringify({ size: 90000 })]);
+  return path;
+}
+
 // Fixture helpers: an APPROVED farmer (profile row + role) and a LIVE listing for him. Plain SQL, no API.
 async function makeFarmer(email, { name = 'Rahim Farmer', districtId = 1, upazilaName = 'Savar', status = 'active' } = {}) {
   const u = await signUp(email, name);
@@ -146,4 +155,9 @@ async function makeAddress(buyer, { label = 'Shop', line = 'House 5, Road 3', di
 const sql = (text, params) => pool.query(text, params);
 const close = () => pool.end();
 
-module.exports = { pool, reset, signUp, call, codeOf, sql, rawAs, fakeCardUpload, fakeBuyerDocUpload, fakePhotoUpload, makeFarmer, makeBuyer, makeListing, makeAddress, close };
+// Module 8: an accepted order cannot be paid until staff confirm the delivery charge. Old tests use a charge of 0, so their numbers stay the same.
+const setCharge = (orderId, poisha = 0) => pool.query(`UPDATE orders SET delivery_charge_poisha = $2, delivery_charge_set_at = now() WHERE id = $1`, [orderId, poisha]);
+// Old tests only need an order in status "completed" (admin_complete_order is gone, DECISIONS #45); the real path is the delivery flow.
+const completeRaw = (orderId) => pool.query(`UPDATE orders SET status = 'completed', buyer_accepted_at = now(), accepted_via = 'buyer' WHERE id = $1`, [orderId]);
+
+module.exports = { fakeProofUpload, setCharge, completeRaw, pool, reset, signUp, call, codeOf, sql, rawAs, fakeCardUpload, fakeBuyerDocUpload, fakePhotoUpload, makeFarmer, makeBuyer, makeListing, makeAddress, close };

@@ -1,6 +1,6 @@
 // Module 7: demo payment, receipt, refunds, commission (FR-23 to FR-25).
 // Money used below: l1 costs 4500 poisha per kg, so 20 kg = 90000 poisha. At 5% commission: commission 4500, farmer net 85500.
-const { reset, signUp, call, codeOf, sql, rawAs, makeFarmer, makeBuyer, makeListing, makeAddress, close } = require('./helpers');
+const { setCharge, completeRaw, reset, signUp, call, codeOf, sql, rawAs, makeFarmer, makeBuyer, makeListing, makeAddress, close } = require('./helpers');
 
 beforeEach(reset);
 afterAll(close);
@@ -30,6 +30,7 @@ async function placedOrder(w, qty = 20, buyer = w.b1, addr = w.a1) {
 async function acceptedOrder(w, qty = 20, buyer = w.b1, addr = w.a1) {
   const id = await placedOrder(w, qty, buyer, addr);
   await call(w.f1, 'farmer_accept_order', { orderId: id });
+  await setCharge(id, 0);                                // Module 8: charge 0 keeps the old numbers
   return id;
 }
 const pay = (b, orderId, extra = {}) => call(b, 'pay_order', { orderId, method: 'bkash', ...extra });
@@ -39,8 +40,8 @@ const refundSum = async (paymentId) => Number((await sql(`SELECT coalesce(sum(am
 const audits = async (action) => Number((await sql(`SELECT count(*) AS n FROM audit_logs WHERE action = $1`, [action])).rows[0].n);
 // a payment row written straight into the table (to test the database rules and the "pending" case)
 const insertPay = (oid, bid, o = {}) => sql(
-  `INSERT INTO payments (order_id, buyer_id, method, status, product_poisha, amount_poisha, commission_bps, commission_poisha, farmer_net_poisha, refunded_poisha, paid_at, idempotency_key)
-   VALUES ($1,$2,'card',$3,90000,90000,$4,$5,85500,$6,$7,$8) RETURNING id`,
+  `INSERT INTO payments (order_id, buyer_id, method, status, product_poisha, amount_poisha, commission_bps, commission_poisha, farmer_net_poisha, refunded_poisha, refunded_product_poisha, paid_at, idempotency_key)
+   VALUES ($1,$2,'card',$3,90000,90000,$4,$5,85500,$6,$6,$7,$8) RETURNING id`,
   [oid, bid, o.status || 'pending', o.bps ?? 500, o.commission ?? 4500, o.refunded ?? 0, o.paidAt ?? null, o.key ?? null]);
 
 describe('pay_order', () => {
@@ -248,6 +249,7 @@ describe('pay_order', () => {
     await call(w.b1, 'cart_add', { listingId: w.l1, quantity: 10.333 });                // 10.333 x 4500 = 46498.5 -> 46499 (round half up)
     const id = (await call(w.b1, 'place_order', { addressId: w.a1 })).orders[0].id;
     await call(w.f1, 'farmer_accept_order', { orderId: id });
+    await setCharge(id, 0);
     const r = (await pay(w.b1, id)).payment;
     const row = (await payRows(id))[0];
     expect(Number(row.amount_poisha)).toBe(r.amountPoisha);
@@ -340,16 +342,16 @@ describe('what each person sees on an order', () => {
     const a = await admin();
     const id = await acceptedOrder(w);
     let fd = (await call(w.f1, 'get_order', { orderId: id })).order;
-    expect(fd.farmerMoney).toEqual({ commissionBps: 500, commissionPoisha: 4500, netPoisha: 85500, paid: false });
+    expect(fd.farmerMoney).toEqual({ commissionBps: 500, commissionPoisha: 4500, deductionPoisha: 0, netPoisha: 85500, paid: false });
     // the admin changes the commission: the estimate follows, because nothing is paid yet
     await call(a, 'admin_set_commission', { commissionPercent: '10' });
     fd = (await call(w.f1, 'get_order', { orderId: id })).order;
-    expect(fd.farmerMoney).toEqual({ commissionBps: 1000, commissionPoisha: 9000, netPoisha: 81000, paid: false });
+    expect(fd.farmerMoney).toEqual({ commissionBps: 1000, commissionPoisha: 9000, deductionPoisha: 0, netPoisha: 81000, paid: false });
     await call(a, 'admin_set_commission', { commissionPercent: '5' });
     await pay(w.b1, id);
     await call(a, 'admin_set_commission', { commissionPercent: '20' });                // too late for this order: the snapshot counts
     fd = (await call(w.f1, 'get_order', { orderId: id })).order;
-    expect(fd.farmerMoney).toEqual({ commissionBps: 500, commissionPoisha: 4500, netPoisha: 85500, paid: true });
+    expect(fd.farmerMoney).toEqual({ commissionBps: 500, commissionPoisha: 4500, deductionPoisha: 0, netPoisha: 85500, paid: true });
     expect(fd.paymentStatus).toBe('paid');
     // buyer: payment amounts, but no commission / farmer money
     const bd = (await call(w.b1, 'get_order', { orderId: id })).order;
@@ -363,6 +365,7 @@ describe('what each person sees on an order', () => {
     const id = await placedOrder(w);
     expect((await call(w.f1, 'get_order', { orderId: id })).order.farmerMoney).toBeNull();          // still "placed"
     await call(w.f1, 'farmer_accept_order', { orderId: id });
+    await setCharge(id, 0);
     await pay(w.b1, id, { method: 'card' });
     const fd = (await call(w.f1, 'get_order', { orderId: id })).order;
     expect(fd.payment).toMatchObject({ status: 'paid' });
@@ -564,37 +567,26 @@ describe('admin refund', () => {
     expect(row).toMatchObject({ status: 'paid', refunded_poisha: '75000' });
   });
 
-  test('refund after "completed" is allowed (money back after a dispute); complete after a FULL refund is not', async () => {
+  test('refund after "completed" is allowed (money back after a dispute)', async () => {
     const w = await world();
     const a = await admin();
     const one = await paid(w);
-    await call(a, 'admin_complete_order', { orderId: one.id });
+    await completeRaw(one.id);
     const r = (await call(a, 'admin_refund', { paymentId: one.p.id, reason: 'Dispute after delivery' })).payment;
     expect(r.status).toBe('refunded');
     expect((await sql(`SELECT status FROM orders WHERE id = $1`, [one.id])).rows[0].status).toBe('completed');
-    const two = await paid(w);
-    await call(a, 'admin_refund', { paymentId: two.p.id, reason: 'Refund before delivery' });
-    expect(await codeOf(call(a, 'admin_complete_order', { orderId: two.id }))).toBe('PAYMENT_REQUIRED');
-    const three = await paid(w);
-    await call(a, 'admin_refund', { paymentId: three.p.id, amountPoisha: 100, reason: 'Small refund only' });
-    expect((await call(a, 'admin_complete_order', { orderId: three.id })).order.status).toBe('completed');   // still "paid"
   });
 });
 
 describe('admin: complete and cancel orders that have payments', () => {
-  test('complete needs a PAID payment: not unpaid, not failed, not pending', async () => {
+  test('admin_complete_order is closed since Module 8: completing goes through the delivery flow (DECISIONS #45)', async () => {
     const w = await world();
     const a = await admin();
     const id = await acceptedOrder(w);
-    expect(await codeOf(call(a, 'admin_complete_order', { orderId: id }))).toBe('PAYMENT_REQUIRED');
-    await pay(w.b1, id, { simulateFailure: true });
-    expect(await codeOf(call(a, 'admin_complete_order', { orderId: id }))).toBe('PAYMENT_REQUIRED');
-    const id2 = await acceptedOrder(w);
-    await insertPay(id2, w.b1.id, { status: 'pending' });
-    expect(await codeOf(call(a, 'admin_complete_order', { orderId: id2 }))).toBe('PAYMENT_REQUIRED');
-    expect((await call(a, 'admin_get_order', { orderId: id })).order.canAdminComplete).toBe(false);
     await pay(w.b1, id);
-    expect((await call(a, 'admin_complete_order', { orderId: id })).order).toMatchObject({ status: 'completed', paymentStatus: 'paid' });
+    expect(await codeOf(call(a, 'admin_complete_order', { orderId: id }))).toBe('USE_DELIVERY_FLOW');
+    expect((await call(a, 'admin_get_order', { orderId: id })).order.canAdminComplete).toBe(false);
+    expect((await sql(`SELECT status FROM orders WHERE id = $1`, [id])).rows[0].status).toBe('accepted');
   });
 
   test('a completed order cannot be paid again', async () => {
@@ -602,7 +594,7 @@ describe('admin: complete and cancel orders that have payments', () => {
     const a = await admin();
     const id = await acceptedOrder(w);
     await pay(w.b1, id);
-    await call(a, 'admin_complete_order', { orderId: id });
+    await completeRaw(id);
     expect(await codeOf(pay(w.b1, id))).toBe('ORDER_ALREADY_PAID');
   });
 

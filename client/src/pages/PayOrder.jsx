@@ -82,7 +82,7 @@ export default function PayOrder() {
 
       <div className="card">
         <h3>{t('payment.dueAmount')}</h3>
-        <AmountLines product={o.subtotalPoisha} total={o.subtotalPoisha} />
+        <AmountLines product={o.subtotalPoisha} delivery={o.deliveryChargePoisha || 0} total={o.subtotalPoisha + (o.deliveryChargePoisha || 0)} />
         <p className="muted small">{t('payment.payHint')}</p>
       </div>
 

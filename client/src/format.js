@@ -28,3 +28,11 @@ export const dateOnly = (isoDate) => {
   if (!isoDate) return '';
   return new Date(`${isoDate}T00:00:00+06:00`).toLocaleDateString(locale(), { timeZone: 'Asia/Dhaka', dateStyle: 'medium' });
 };
+
+// "1250.5" -> 125050 poisha (whole poisha only, never floats). Bangla digits are accepted. Returns null if it is not an amount.
+export function bdtToPoisha(text) {
+  const v = String(text ?? '').trim().replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(v);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
+}
