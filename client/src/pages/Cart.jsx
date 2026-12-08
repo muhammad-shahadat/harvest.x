@@ -16,6 +16,7 @@ export default function Cart() {
   const [qty, setQty] = useState({});            // text typed in each quantity box, by listing id
   const [addressId, setAddressId] = useState('');
   const [note, setNote] = useState('');
+  const [speed, setSpeed] = useState('slow');      // 'slow' = 3 days, 'fast' = 1 day (DECISIONS #53)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,7 +44,7 @@ export default function Cart() {
   const update = (l) => act(async () => { const d = await api(`/api/cart/${l.listingId}`, { method: 'PUT', body: { quantity: Number(qty[l.listingId]) } }); show(d.cart); });
   const remove = (l) => act(async () => { const d = await api(`/api/cart/${l.listingId}`, { method: 'DELETE' }); show(d.cart); });
   const place = () => act(async () => {
-    const d = await api('/api/orders', { method: 'POST', body: { addressId: Number(addressId), ...(note.trim() ? { note: note.trim() } : {}) } });
+    const d = await api('/api/orders', { method: 'POST', body: { addressId: Number(addressId), deliverySpeed: speed, ...(note.trim() ? { note: note.trim() } : {}) } });
     pingOrders();
     navigate('/orders', { state: { placed: d.orders.length } });
   });
@@ -114,6 +115,16 @@ export default function Cart() {
                 </select>
               </div>
             )}
+            <fieldset className="speed-choice">
+              <legend>{t('delivery.speed.title')}</legend>
+              {['slow', 'fast'].map((v) => (
+                <label key={v} className={speed === v ? 'on' : ''}>
+                  <input type="radio" name="delivery-speed" value={v} checked={speed === v} onChange={() => setSpeed(v)} />
+                  <span>{t(`delivery.speed.${v}`)}</span>
+                </label>
+              ))}
+              <span className="muted small">{t('delivery.speed.chooseNote')}</span>
+            </fieldset>
             <div className="field">
               <label htmlFor="note">{t('cart.note')}</label>
               <textarea id="note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

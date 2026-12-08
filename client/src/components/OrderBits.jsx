@@ -65,6 +65,7 @@ export function OrderBody({ o, admin, farmer }) {
         <dl className="kv">
           <dt>{t('orders.buyer')}</dt><dd>{o.buyerName}</dd>
           <dt>{t('orders.farmer')}</dt><dd>{o.farmerName}</dd>
+          {o.deliverySpeed && <><dt>{t('orders.speed')}</dt><dd>{t(`delivery.speed.${o.deliverySpeed}`)}</dd></>}
           {o.status === 'completed' && o.acceptedVia && <><dt>{t('delivery.acceptedLabel')}</dt><dd>{t(`delivery.acceptedVia.${o.acceptedVia}`)} · {formatDate(o.acceptedAt)}</dd></>}
           {o.statusReason && <><dt>{t('orders.reason')}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{o.statusReason}</dd></>}
           {o.buyerNote && <><dt>{t('orders.buyerNote')}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{o.buyerNote}</dd></>}
@@ -86,10 +87,20 @@ export function OrderBody({ o, admin, farmer }) {
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><th colSpan={3}>{t('orders.total')}</th><th>{formatBdt(o.subtotalPoisha)}</th></tr></tfoot>
+            <tfoot>
+              <tr><th colSpan={3}>{t('orders.total')}</th><th>{formatBdt(o.subtotalPoisha)}</th></tr>
+              {/* the commission HarvestX keeps (5% now). Everybody sees it; it comes out of the farmer's share, not on top of the price (DECISIONS #55) */}
+              {o.commission && (
+                <tr className="commission">
+                  <th colSpan={3}>{t('orders.commission', { pct: formatNumber(o.commission.bps / 100) })}{o.commission.estimate ? ` · ${t('orders.commissionEstimate')}` : ''}</th>
+                  <th>{formatBdt(o.commission.poisha)}</th>
+                </tr>
+              )}
+            </tfoot>
           </table>
         </div>
         <p className="muted small">{t('orders.priceNote')}</p>
+        {o.commission && !admin && !farmer && <p className="muted small">{t('orders.commissionNote')}</p>}
       </div>
 
       <PaymentCard o={o} role={admin ? 'admin' : farmer ? 'farmer' : 'buyer'} />

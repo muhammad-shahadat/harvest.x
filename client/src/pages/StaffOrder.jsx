@@ -8,6 +8,9 @@ import { bdtToPoisha, formatBdt, poishaToBdtText, todayBd } from '../format';
 import { OrderBody, ReasonBox } from '../components/OrderBits';
 import { ComplaintCard, PhotoPick, proofForm, StageBadge } from '../components/DeliveryBits';
 
+// yyyy-mm-dd + n days (calendar days, no time zone surprises)
+const addDays = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
 // Module 8: one order for HarvestX staff (admin and operator). Each step has its own small form; the database says which steps are open
 // (canStaffSetDelivery / canStaffAssign / canStaffPickup / canStaffUpdate / canResolve) and checks everything again when a button is pressed.
 export default function StaffOrder() {
@@ -40,6 +43,8 @@ export default function StaffOrder() {
       {error && <p className="error">{error}</p>}
       <OrderBody o={o} admin />
 
+      <DeliveryGuide o={o} />
+      {o.canStaffReady && <MarkReady o={o} busy={busy} run={run} />}
       {o.canStaffSetDelivery && <SetDelivery o={o} busy={busy} run={run} />}
       {o.canStaffAssign && <AssignVehicle o={o} busy={busy} run={run} />}
       {o.canStaffPickup && <RecordPickup o={o} busy={busy} run={run} />}
@@ -61,19 +66,64 @@ export default function StaffOrder() {
   );
 }
 
+// "Where is this delivery and what is next": one list from charge to delivered, so staff never wonder why a form is missing.
+// Every step is worked out from what the database already sent (o.deliveryChargePoisha, o.paymentStatus, o.shipment).
+function DeliveryGuide({ o }) {
+  const { t } = useTranslation();
+  if (o.status !== 'accepted' && o.status !== 'completed') return null;
+  const sh = o.shipment;
+  const st = sh?.status;
+  const steps = [
+    ['charge', o.deliveryChargePoisha != null],
+    ['paid', ['paid', 'refunded'].includes(o.paymentStatus)],
+    ['ready', !!sh?.readyAt],
+    ['vehicle', !!sh?.vehicle],
+    ['pickup', !!sh && st !== 'scheduled'],
+    ['transit', ['in_transit', 'delivery_attempted', 'delivery_exception', 'delivered'].includes(st)],
+    ['delivered', st === 'delivered'],
+  ];
+  const next = steps.findIndex(([, done]) => !done);
+  return (
+    <div className="card">
+      <h3>{t('delivery.guide.title')}</h3>
+      <ul className="guide">
+        {steps.map(([k, done], i) => <li key={k} className={done ? 'done' : i === next ? 'now' : ''}>{t(`delivery.guide.step.${k}`)}</li>)}
+      </ul>
+      <p className="muted small">{next === -1 ? t('delivery.guide.now.done') : t(`delivery.guide.now.${steps[next][0]}`)}</p>
+    </div>
+  );
+}
+
+// The farmer normally says "ready for pickup". When he has not, staff can do it for him (the audit log records it).
+function MarkReady({ o, busy, run }) {
+  const { t } = useTranslation();
+  return (
+    <div className="card">
+      <h3>{t('delivery.staff.readyTitle')}</h3>
+      <p className="muted small">{t('delivery.staff.readyNote')}</p>
+      <button className="btn btn-primary" type="button" disabled={busy}
+        onClick={() => { if (window.confirm(t('delivery.staff.readyConfirm'))) run(() => api(`/api/staff/orders/${o.id}/ready`, { method: 'POST', body: {} }), t('delivery.staff.readyOk')); }}>
+        {t('delivery.staff.markReady')}
+      </button>
+    </div>
+  );
+}
+
 // Step 1: confirm the delivery charge and the dates. Without a charge the buyer cannot pay.
 function SetDelivery({ o, busy, run }) {
   const { t } = useTranslation();
   const sh = o.shipment;
   const sug = o.suggestedChargePoisha;                       // null = the route is not supported
   const [charge, setCharge] = useState(o.deliveryChargePoisha != null ? poishaToBdtText(o.deliveryChargePoisha) : sug != null ? poishaToBdtText(sug) : '');
+  const days = o.deliverySpeed === 'fast' ? 1 : 3;           // what the buyer chose when ordering
   const [pickup, setPickup] = useState(sh?.pickupDate || todayBd());
-  const [delivery, setDelivery] = useState(sh?.deliveryDate || todayBd());
+  const [delivery, setDelivery] = useState(sh?.deliveryDate || addDays(todayBd(), days));
   const poisha = bdtToPoisha(charge);
   const ok = poisha !== null && pickup && delivery && delivery >= pickup;
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/delivery`, { method: 'POST', body: { chargePoisha: poisha, pickupDate: pickup, deliveryDate: delivery } }), t('delivery.staff.setOk')); }}>
       <h3>{t('delivery.staff.setTitle')}</h3>
+      {o.deliverySpeed && <p className="notice small">{t('delivery.speed.staffNote', { speed: t(`delivery.speed.${o.deliverySpeed}`) })}</p>}
       <p className="muted small">{sug != null ? t('delivery.staff.suggested', { amount: formatBdt(sug) }) : t('delivery.staff.noRoute')}</p>
       <div className="row">
         <div className="field"><label htmlFor="sd-charge">{t('delivery.staff.chargeBdt')} *</label><input id="sd-charge" inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} /></div>
@@ -96,11 +146,11 @@ function AssignVehicle({ o, busy, run }) {
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/vehicle`, { method: 'POST', body: { vehicleId: Number(vid) } }), t('delivery.staff.vehicleOk')); }}>
       <h3>{t('delivery.staff.vehicleTitle')}</h3>
-      {list.length === 0 ? <p className="muted">{t('delivery.staff.noVehicles')} <Link to="/staff/vehicles">{t('delivery.vehicles.title')}</Link></p> : (
+      {list.length === 0 ? <p className="muted">{t('delivery.staff.noVehicles')} <Link className="btn btn-small" to="/staff/vehicles">{t('delivery.vehicles.title')}</Link></p> : (
         <div className="row">
           <select value={vid} onChange={(e) => setVid(e.target.value)} aria-label={t('delivery.vehicle')}>
             <option value="">{t('delivery.staff.chooseVehicle')}</option>
-            {list.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.vehicleType} · {v.plate}</option>)}
+            {list.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.vehicleType} · {v.plate}{v.driverName ? ` · ${v.driverName}` : ''}</option>)}
           </select>
           <button className="btn btn-primary" type="submit" disabled={busy || !vid}>{t('delivery.staff.assign')}</button>
         </div>

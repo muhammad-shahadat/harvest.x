@@ -44,7 +44,7 @@ export default function Layout({ children }) {
           {user?.role === 'farmer' && <Link to="/farmer/payouts">{t('nav.payouts')}</Link>}
           {user?.role === 'operator' && (<>
             <Link to="/staff/deliveries">{t('nav.deliveries')}</Link>
-            <Link to="/staff/vehicles">{t('nav.vehicles')}</Link>
+            <Link className="btn btn-small" to="/staff/vehicles">{t('nav.vehicles')}</Link>
           </>)}
           {user?.role === 'admin' && (<>
             <Link to="/admin">{t('nav.dashboard')}</Link>
@@ -52,6 +52,7 @@ export default function Layout({ children }) {
             <Link to="/admin/listings">{t('nav.listings')}</Link>
             <Link to="/admin/orders">{t('nav.orders')}</Link>
             <Link to="/staff/deliveries">{t('nav.deliveries')}</Link>
+            <Link className="btn btn-small" to="/staff/vehicles">{t('nav.vehicles')}</Link>
             <Link to="/admin/payments">{t('nav.payments')}</Link>
             <Link to="/admin/payouts">{t('nav.payouts')}</Link>
             <Link to="/admin/reports">{t('nav.reports')}</Link>

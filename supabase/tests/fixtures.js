@@ -50,7 +50,7 @@ async function paid(w, o = {}) {
   return id;
 }
 async function vehicle(w, name = 'Truck 1') {
-  await call(w.admin, 'staff_save_vehicle', { name, vehicleType: 'truck', plate: 'DHAKA-11-' + Math.floor(Math.random() * 9000 + 1000) });
+  await call(w.admin, 'staff_save_vehicle', { name, vehicleType: 'truck', plate: 'DHAKA-11-' + Math.floor(Math.random() * 9000 + 1000), driverName: 'Driver One', driverPhone: '01712345678' });
   return Number((await sql(`SELECT max(id) AS id FROM vehicles`)).rows[0].id);   // the function returns the whole list
 }
 // paid -> farmer ready -> vehicle -> pickup (full quantity unless `actual` is given: factor of the ordered quantity)

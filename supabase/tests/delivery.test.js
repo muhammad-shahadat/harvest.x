@@ -121,11 +121,11 @@ describe('vehicles', () => {
     const w = await F.world();
     for (const who of [w.b1, w.f1, w.g]) expect(await codeOf(call(who, 'staff_list_vehicles'))).toBe('FORBIDDEN');
     expect(await codeOf(call(null, 'staff_list_vehicles'))).toBe('42501');
-    await call(w.op, 'staff_save_vehicle', { name: 'Pickup A', vehicleType: 'pickup', plate: 'dhaka-metro-1' });
-    expect(await codeOf(call(w.admin, 'staff_save_vehicle', { name: 'Pickup B', vehicleType: 'pickup', plate: 'DHAKA-METRO-1' }))).toBe('VALIDATION_ERROR');
+    await call(w.op, 'staff_save_vehicle', { name: 'Pickup A', vehicleType: 'pickup', plate: 'dhaka-metro-1', driverName: 'Rafiq', driverPhone: '01712345678' });
+    expect(await codeOf(call(w.admin, 'staff_save_vehicle', { name: 'Pickup B', vehicleType: 'pickup', plate: 'DHAKA-METRO-1', driverName: 'Rafiq', driverPhone: '01712345678' }))).toBe('VALIDATION_ERROR');
     const vid = Number((await sql(`SELECT id FROM vehicles`)).rows[0].id);
-    expect(await codeOf(call(w.admin, 'staff_save_vehicle', { vehicleId: 99999, name: 'Van X', vehicleType: 'van', plate: 'ZZ-1' }))).toBe('VEHICLE_NOT_FOUND');
-    await call(w.admin, 'staff_save_vehicle', { vehicleId: vid, name: 'Pickup A', vehicleType: 'pickup', plate: 'DHAKA-METRO-1', active: false });
+    expect(await codeOf(call(w.admin, 'staff_save_vehicle', { vehicleId: 99999, name: 'Van X', vehicleType: 'van', plate: 'ZZ-1', driverName: 'Rafiq', driverPhone: '01712345678' }))).toBe('VEHICLE_NOT_FOUND');
+    await call(w.admin, 'staff_save_vehicle', { vehicleId: vid, name: 'Pickup A', vehicleType: 'pickup', plate: 'DHAKA-METRO-1', driverName: 'Rafiq', driverPhone: '01712345678', active: false });
     const id = await F.paid(w);
     expect(await codeOf(call(w.admin, 'staff_assign_vehicle', { orderId: id, vehicleId: vid }))).toBe('VEHICLE_NOT_FOUND');
   });

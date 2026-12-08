@@ -493,7 +493,13 @@
       "all": "All",
       "old": "Old",
       "manually_expired": "Expired by admin"
-    }
+    },
+    "search": "Search a crop",
+    "searchHint": "Type a crop name, for example potato",
+    "noMatch": "No price found for “{{q}}”.",
+    "moreHint": "Showing {{n}} of {{total}} crops. Search to find any other crop.",
+    "old": "Old price · ended {{n}} days ago",
+    "oldShort": "Old price"
   },
   "errors": {
     "INVALID_CREDENTIALS": "Wrong e-mail or password.",
@@ -818,7 +824,11 @@
     "markCompleted": "Mark as completed",
     "adminCancel": "Cancel order",
     "completeConfirm": "Mark this order as completed?",
-    "adminHint": "These actions are saved in the audit log. Cancelling gives the stock back. Cancelling a paid order also refunds the buyer in full. After the goods are picked up an order cannot be cancelled."
+    "adminHint": "These actions are saved in the audit log. Cancelling gives the stock back. Cancelling a paid order also refunds the buyer in full. After the goods are picked up an order cannot be cancelled.",
+    "speed": "Delivery speed",
+    "commission": "HarvestX commission ({{pct}}%)",
+    "commissionEstimate": "estimate until paid",
+    "commissionNote": "The commission is kept from the farmer's share. You pay nothing extra for it."
   },
   "payment": {
     "status": {
@@ -1102,7 +1112,12 @@
       "saveStatus": "Save status",
       "updateOk": "Delivery updated.",
       "costHint": "Optional. Fuel and driver cost of this delivery. Only the admin sees the delivery profit.",
-      "costOk": "Transport cost saved."
+      "costOk": "Transport cost saved.",
+      "readyTitle": "Ready for pickup",
+      "readyNote": "The buyer has paid, but the farmer has not marked the crop as ready. If you know it is ready, mark it here so the delivery can go on.",
+      "markReady": "Mark ready for pickup",
+      "readyConfirm": "Mark this order as ready for pickup on behalf of the farmer?",
+      "readyOk": "Marked as ready for pickup."
     },
     "board": {
       "title": "Deliveries",
@@ -1130,7 +1145,10 @@
       "active": "In use",
       "inactive": "Not in use",
       "savedOk": "Vehicle saved.",
-      "empty": "No vehicles yet."
+      "empty": "No vehicles yet.",
+      "driverName": "Driver name",
+      "driverPhone": "Driver phone",
+      "driverPhoneHint": "01XXXXXXXXX"
     },
     "admin": {
       "title": "Delivery settings",
@@ -1152,6 +1170,36 @@
       "closed": "Closed",
       "routeSaved": "Route saved.",
       "noRoutes": "No special routes yet. The default rate is used everywhere."
+    },
+    "driver": "Driver",
+    "speed": {
+      "title": "Delivery speed",
+      "slow": "Slow delivery (3 days)",
+      "fast": "Fast delivery (1 day)",
+      "chooseNote": "Choose how fast you want it. The delivery charge is confirmed by HarvestX after the farmer accepts.",
+      "staffNote": "The buyer chose: {{speed}}. The delivery date below is filled in to match."
+    },
+    "guide": {
+      "title": "Delivery progress",
+      "step": {
+        "charge": "Charge and dates set",
+        "paid": "Buyer has paid",
+        "ready": "Ready for pickup",
+        "vehicle": "Vehicle assigned",
+        "pickup": "Picked up from the farm",
+        "transit": "On the way",
+        "delivered": "Delivered"
+      },
+      "now": {
+        "charge": "Next: set the delivery charge and dates (form below).",
+        "paid": "Next: the buyer must pay. Nothing to do until then.",
+        "ready": "Next: the crop must be marked ready for pickup (by the farmer, or by you below).",
+        "vehicle": "Next: assign a vehicle (form below).",
+        "pickup": "Next: record the pickup (form below).",
+        "transit": "Next: change the status to On the way (form below).",
+        "delivered": "Next: change the status to Delivered with the receiver's name or a photo (form below).",
+        "done": "All delivery steps are done."
+      }
     }
   },
   "payout": {

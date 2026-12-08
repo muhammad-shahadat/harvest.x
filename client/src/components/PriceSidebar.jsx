@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { errorMessage } from '../i18n';
-import { dateOnly, formatBdt, pick } from '../format';
+import { dateOnly, formatBdt, formatNumber, pick } from '../format';
 
 // FR-33: recent retail prices of the district's markets. Clearly NOT a farmer's asking price.
-// FR-34: when there is no recent (non-expired) data, say so instead of showing old numbers.
+// FR-34 (changed 8 Dec 2026, DECISIONS #51): a price that expired up to 2 days ago is still shown, marked "old price". Older than that: say there is no data.
 // `cropId` (optional): prices of that crop come first and are highlighted.
 export default function PriceSidebar({ districtId, cropId }) {
   const { t } = useTranslation();
@@ -33,7 +33,8 @@ export default function PriceSidebar({ districtId, cropId }) {
           <tbody>
             {shown.map((p) => (
               <tr key={p.id} className={cropId && p.cropId === cropId ? 'match' : undefined} title={t('prices.sourceLine', { source: p.source })}>
-                <td>{pick(p, 'cropName')}<span className="where">{pick(p, 'marketName')} · <span className="nw">{dateOnly(p.observedOn)}</span></span></td>
+                <td>{pick(p, 'cropName')}<span className="where">{pick(p, 'marketName')} · <span className="nw">{dateOnly(p.observedOn)}</span></span>
+                  {p.stale && <span className="old-price">{t('prices.old', { n: formatNumber(p.daysOld) })}</span>}</td>
                 <td><strong>{formatBdt(p.pricePoisha)}</strong> <span className="muted">/ {t(`units.${p.unit}Short`)}</span></td>
               </tr>
             ))}

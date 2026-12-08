@@ -180,6 +180,7 @@ const routes = [
   ['GET', /^\/api\/staff\/deliveries$/, (m, { query }) => rpc('staff_list_deliveries', { ...query, ...qNum(query, 'beforeId') })],
   ['GET', /^\/api\/staff\/orders\/(\d+)$/, (m) => rpc('staff_get_order', { orderId: Number(m[1]) })],
   ['POST', /^\/api\/staff\/orders\/(\d+)\/delivery$/, (m, { body }) => rpc('staff_set_delivery', { ...body, orderId: Number(m[1]) })],
+  ['POST', /^\/api\/staff\/orders\/(\d+)\/ready$/, (m, { body }) => rpc('staff_mark_ready', { ...body, orderId: Number(m[1]) })],
   ['POST', /^\/api\/staff\/orders\/(\d+)\/vehicle$/, (m, { body }) => rpc('staff_assign_vehicle', { ...body, orderId: Number(m[1]) })],
   ['POST', /^\/api\/staff\/orders\/(\d+)\/pickup$/, (m, { body, form }) => withProof('staff_record_pickup', form, 'proofPath', { ...body, orderId: Number(m[1]) })],
   ['POST', /^\/api\/staff\/orders\/(\d+)\/shipment$/, (m, { body, form }) => withProof('staff_update_shipment', form, 'proofPath', { ...body, orderId: Number(m[1]) })],

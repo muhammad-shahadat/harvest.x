@@ -356,7 +356,9 @@ describe('what each person sees on an order', () => {
     // buyer: payment amounts, but no commission / farmer money
     const bd = (await call(w.b1, 'get_order', { orderId: id })).order;
     expect(bd.farmerMoney).toBeNull();
-    expect(JSON.stringify(bd)).not.toMatch(/commission|farmerNet|farmerOwed/i);
+    // 017 (DECISIONS #55): the buyer now sees the commission as a plain order line, but still nothing of the farmer's net money or the payment's commission fields
+    expect(bd.commission).toMatchObject({ bps: 500, estimate: false });
+    expect(JSON.stringify(bd)).not.toMatch(/commissionPoisha|commissionBps|farmerNet|farmerOwed/i);
     expect(bd.payment.amountPoisha).toBe(90000);
   });
 
@@ -411,7 +413,7 @@ describe('receipt', () => {
     expect(r.order.orderNo).toMatch(/^HX-\d{6}$/);
     expect(r.order.items).toHaveLength(1);
     expect(r.payment).toMatchObject({ status: 'paid', method: 'bkash', amountPoisha: 90000 });
-    expect(JSON.stringify(r)).not.toMatch(/commission|farmerNet|0171\d{7}|@test\.com/i);
+    expect(JSON.stringify(r)).not.toMatch(/commissionPoisha|commissionBps|farmerNet|0171\d{7}|@test\.com/i);   // the order line 'commission' is allowed since 017
     expect(await codeOf(call(w.b2, 'get_receipt', { orderId: id }))).toBe('ORDER_NOT_FOUND');
     expect(await codeOf(call(w.f1, 'get_receipt', { orderId: id }))).toBe('FORBIDDEN');
     expect(await codeOf(call(a, 'get_receipt', { orderId: id }))).toBe('FORBIDDEN');
