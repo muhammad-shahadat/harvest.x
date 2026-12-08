@@ -43,7 +43,7 @@ export default function StaffOrder() {
       {error && <p className="error">{error}</p>}
       <OrderBody o={o} admin />
 
-      <DeliveryGuide o={o} />
+      <DeliveryGuide o={o} busy={busy} run={run} />
       {o.canStaffReady && <MarkReady o={o} busy={busy} run={run} />}
       {o.canStaffSetDelivery && <SetDelivery o={o} busy={busy} run={run} />}
       {o.canStaffAssign && <AssignVehicle o={o} busy={busy} run={run} />}
@@ -68,7 +68,9 @@ export default function StaffOrder() {
 
 // "Where is this delivery and what is next": one list from charge to delivered, so staff never wonder why a form is missing.
 // Every step is worked out from what the database already sent (o.deliveryChargePoisha, o.paymentStatus, o.shipment).
-function DeliveryGuide({ o }) {
+// The NEXT step has a button: "mark ready" and "on the way" run at once; the others jump to their form below.
+const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function DeliveryGuide({ o, busy, run }) {
   const { t } = useTranslation();
   if (o.status !== 'accepted' && o.status !== 'completed') return null;
   const sh = o.shipment;
@@ -83,13 +85,32 @@ function DeliveryGuide({ o }) {
     ['delivered', st === 'delivered'],
   ];
   const next = steps.findIndex(([, done]) => !done);
+  const key = next === -1 ? null : steps[next][0];
+  // what the button does (null = nothing staff can do right now, e.g. waiting for the buyer's payment)
+  const action = {
+    charge: o.canStaffSetDelivery && (() => goTo('form-charge')),
+    ready: o.canStaffReady && (() => { if (window.confirm(t('delivery.staff.readyConfirm'))) run(() => api(`/api/staff/orders/${o.id}/ready`, { method: 'POST', body: {} }), t('delivery.staff.readyOk')); }),
+    vehicle: o.canStaffAssign && (() => goTo('form-vehicle')),
+    pickup: o.canStaffPickup && (() => goTo('form-pickup')),
+    transit: o.canStaffUpdate && (() => run(() => api(`/api/staff/orders/${o.id}/shipment`, { method: 'POST', body: { status: 'in_transit' } }), t('delivery.staff.updateOk'))),
+    delivered: o.canStaffUpdate && (() => goTo('form-update')),
+  }[key];
+  // while the order waits for payment the vehicle form can still be open later, so "ready" may also have a sibling: show the vehicle button too
+  const alsoVehicle = key === 'ready' && o.canStaffAssign;
   return (
     <div className="card">
       <h3>{t('delivery.guide.title')}</h3>
       <ul className="guide">
         {steps.map(([k, done], i) => <li key={k} className={done ? 'done' : i === next ? 'now' : ''}>{t(`delivery.guide.step.${k}`)}</li>)}
       </ul>
-      <p className="muted small">{next === -1 ? t('delivery.guide.now.done') : t(`delivery.guide.now.${steps[next][0]}`)}</p>
+      <p className="muted small">{key === null ? t('delivery.guide.now.done') : t(`delivery.guide.now.${key}`)}</p>
+      {(action || alsoVehicle) && (
+        <p className="guide-go">
+          {action && <button className="btn btn-primary" type="button" disabled={busy} onClick={action}>{t(`delivery.guide.go.${key}`)}</button>}
+          {alsoVehicle && <> <button className="btn" type="button" disabled={busy} onClick={() => goTo('form-vehicle')}>{t('delivery.guide.go.vehicle')}</button></>}
+        </p>
+      )}
+      {key === 'paid' && <p className="notice small">{t('delivery.guide.waitPay')}</p>}
     </div>
   );
 }
@@ -121,9 +142,10 @@ function SetDelivery({ o, busy, run }) {
   const poisha = bdtToPoisha(charge);
   const ok = poisha !== null && pickup && delivery && delivery >= pickup;
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/delivery`, { method: 'POST', body: { chargePoisha: poisha, pickupDate: pickup, deliveryDate: delivery } }), t('delivery.staff.setOk')); }}>
+    <form id="form-charge" className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/delivery`, { method: 'POST', body: { chargePoisha: poisha, pickupDate: pickup, deliveryDate: delivery } }), t('delivery.staff.setOk')); }}>
       <h3>{t('delivery.staff.setTitle')}</h3>
       {o.deliverySpeed && <p className="notice small">{t('delivery.speed.staffNote', { speed: t(`delivery.speed.${o.deliverySpeed}`) })}</p>}
+      {o.deliverySpeed === 'fast' && <p className="muted small">{t('delivery.speed.staffFastNote')}</p>}
       <p className="muted small">{sug != null ? t('delivery.staff.suggested', { amount: formatBdt(sug) }) : t('delivery.staff.noRoute')}</p>
       <div className="row">
         <div className="field"><label htmlFor="sd-charge">{t('delivery.staff.chargeBdt')} *</label><input id="sd-charge" inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} /></div>
@@ -144,7 +166,7 @@ function AssignVehicle({ o, busy, run }) {
   const [vid, setVid] = useState(o.shipment?.vehicle?.id || '');
   useEffect(() => { api('/api/staff/vehicles').then((d) => setList(d.vehicles.filter((v) => v.active))).catch(() => {}); }, []);
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/vehicle`, { method: 'POST', body: { vehicleId: Number(vid) } }), t('delivery.staff.vehicleOk')); }}>
+    <form id="form-vehicle" className="card" onSubmit={(e) => { e.preventDefault(); run(() => api(`/api/staff/orders/${o.id}/vehicle`, { method: 'POST', body: { vehicleId: Number(vid) } }), t('delivery.staff.vehicleOk')); }}>
       <h3>{t('delivery.staff.vehicleTitle')}</h3>
       {list.length === 0 ? <p className="muted">{t('delivery.staff.noVehicles')} <Link className="btn btn-small" to="/staff/vehicles">{t('delivery.vehicles.title')}</Link></p> : (
         <div className="row">
@@ -176,7 +198,7 @@ function RecordPickup({ o, busy, run }) {
     run(() => api(`/api/staff/orders/${o.id}/pickup`, { method: 'POST', body: { packageCount: Number(packages), grade, note: note.trim() || undefined, items: o.items.map((i) => ({ orderItemId: i.id, actualQuantity: qty[i.id] })) }, form: proofForm(file) }), t('delivery.staff.pickupOk'));
   };
   return (
-    <form className="card" onSubmit={submit}>
+    <form id="form-pickup" className="card" onSubmit={submit}>
       <h3>{t('delivery.staff.pickupTitle')}</h3>
       <div className="table-wrap">
         <table className="order-items">
@@ -224,7 +246,7 @@ function UpdateShipment({ o, busy, run }) {
     }, t('delivery.staff.updateOk'));
   };
   return (
-    <form className="card" onSubmit={submit}>
+    <form id="form-update" className="card" onSubmit={submit}>
       <h3>{t('delivery.staff.updateTitle')}</h3>
       <div className="field"><label htmlFor="us-st">{t('delivery.staff.newStatus')}</label>
         <select id="us-st" value={value} onChange={(e) => setStatus(e.target.value)}>{options.map((s) => <option key={s} value={s}>{t(`delivery.shipment.${s}`)}</option>)}</select></div>

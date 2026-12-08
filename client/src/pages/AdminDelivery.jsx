@@ -11,6 +11,7 @@ export default function AdminDelivery() {
   const [s, setS] = useState(null);
   const [rate, setRate] = useState('');
   const [hours, setHours] = useState('');
+  const [fast, setFast] = useState('');
   const [ded, setDed] = useState('');
   const [routes, setRoutes] = useState(null);
   const [districts, setDistricts] = useState([]);
@@ -19,7 +20,7 @@ export default function AdminDelivery() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
 
-  const fill = (x) => { setS(x); setRate(poishaToBdtText(x.defaultRatePoisha)); setHours(String(x.inspectionHours)); setDed(poishaToBdtText(x.transportDeductionPoisha)); };
+  const fill = (x) => { setS(x); setRate(poishaToBdtText(x.defaultRatePoisha)); setHours(String(x.inspectionHours)); setDed(poishaToBdtText(x.transportDeductionPoisha)); setFast(poishaToBdtText(x.fastExtraPoisha)); };
   useEffect(() => {
     api('/api/admin/settings').then((d) => fill(d.settings)).catch((e) => setError(errorMessage(e)));
     api('/api/admin/routes').then((d) => setRoutes(d.routes)).catch((e) => setError(errorMessage(e)));
@@ -30,11 +31,12 @@ export default function AdminDelivery() {
 
   const rateP = bdtToPoisha(rate);
   const dedP = bdtToPoisha(ded);
+  const fastP = bdtToPoisha(fast);
   const hoursN = /^\d{1,3}$/.test(hours) ? Number(hours) : null;
-  const settingsOk = rateP !== null && dedP !== null && hoursN >= 1 && hoursN <= 720;
+  const settingsOk = rateP !== null && dedP !== null && fastP !== null && hoursN >= 1 && hoursN <= 720;
   const saveSettings = (e) => {
     e.preventDefault();
-    run(async () => { const d = await api('/api/admin/settings/delivery', { method: 'PUT', body: { defaultRatePoisha: rateP, inspectionHours: hoursN, transportDeductionPoisha: dedP } }); fill(d.settings); }, t('delivery.admin.settingsSaved'));
+    run(async () => { const d = await api('/api/admin/settings/delivery', { method: 'PUT', body: { defaultRatePoisha: rateP, inspectionHours: hoursN, transportDeductionPoisha: dedP, fastExtraPoisha: fastP } }); fill(d.settings); }, t('delivery.admin.settingsSaved'));
   };
 
   const rp = r.rate.trim() === '' ? null : bdtToPoisha(r.rate);
@@ -61,6 +63,7 @@ export default function AdminDelivery() {
           <div className="field"><label htmlFor="ds-rate">{t('delivery.admin.defaultRate')}</label><input id="ds-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} /><small>{t('delivery.admin.defaultRateHint')}</small></div>
           <div className="field"><label htmlFor="ds-hours">{t('delivery.admin.inspectionHours')}</label><input id="ds-hours" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /><small>{t('delivery.admin.inspectionHint')}</small></div>
           <div className="field"><label htmlFor="ds-ded">{t('delivery.admin.deduction')}</label><input id="ds-ded" inputMode="decimal" value={ded} onChange={(e) => setDed(e.target.value)} /><small>{t('delivery.admin.deductionHint')}</small></div>
+          <div className="field"><label htmlFor="ds-fast">{t('delivery.admin.fastExtra')}</label><input id="ds-fast" inputMode="decimal" value={fast} onChange={(e) => setFast(e.target.value)} /><small>{t('delivery.admin.fastExtraHint')}</small></div>
         </div>
         <button className="btn btn-primary" type="submit" disabled={busy || !s || !settingsOk}>{t('common.save')}</button>
       </form>

@@ -988,7 +988,9 @@
       "scheduled": "Scheduled",
       "picked_up": "Picked up",
       "in_transit": "On the way",
-      "delivered": "Delivered"
+      "delivered": "Delivered",
+      "ready": "Ready",
+      "vehicle": "Vehicle set"
     },
     "problemNote": {
       "delivery_attempted": "We tried to deliver but could not hand it over. We will try again.",
@@ -1169,7 +1171,9 @@
       "supported": "We deliver on this route",
       "closed": "Closed",
       "routeSaved": "Route saved.",
-      "noRoutes": "No special routes yet. The default rate is used everywhere."
+      "noRoutes": "No special routes yet. The default rate is used everywhere.",
+      "fastExtra": "Fast delivery extra charge (৳)",
+      "fastExtraHint": "Added to the suggested delivery charge when the buyer chooses fast delivery. 0 = no extra."
     },
     "driver": "Driver",
     "speed": {
@@ -1177,7 +1181,9 @@
       "slow": "Slow delivery (3 days)",
       "fast": "Fast delivery (1 day)",
       "chooseNote": "Choose how fast you want it. The delivery charge is confirmed by HarvestX after the farmer accepts.",
-      "staffNote": "The buyer chose: {{speed}}. The delivery date below is filled in to match."
+      "staffNote": "The buyer chose: {{speed}}. The delivery date below is filled in to match.",
+      "fastExtra": "Fast delivery adds about {{amount}} to the delivery charge.",
+      "staffFastNote": "The extra fast-delivery charge (set by the admin) is already included in the suggested charge below."
     },
     "guide": {
       "title": "Delivery progress",
@@ -1199,7 +1205,16 @@
         "transit": "Next: change the status to On the way (form below).",
         "delivered": "Next: change the status to Delivered with the receiver's name or a photo (form below).",
         "done": "All delivery steps are done."
-      }
+      },
+      "go": {
+        "charge": "Set the charge",
+        "ready": "Mark ready",
+        "vehicle": "Assign vehicle",
+        "pickup": "Record pickup",
+        "transit": "Mark on the way",
+        "delivered": "Mark delivered"
+      },
+      "waitPay": "The next step opens after the buyer pays. The button appears here then."
     }
   },
   "payout": {

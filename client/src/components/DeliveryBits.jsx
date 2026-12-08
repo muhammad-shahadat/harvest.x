@@ -73,7 +73,17 @@ export function proofForm(file) {
   return f;
 }
 
-const SHIP_STEPS = ['scheduled', 'picked_up', 'in_transit', 'delivered'];
+// Six steps. Only "picked up / on the way / delivered" are shipment statuses; "ready" and "vehicle" are facts we already know,
+// so the bar moves as soon as the farmer says ready or staff give a vehicle (it used to sit on step 1 until the pickup).
+const SHIP_STEPS = ['scheduled', 'ready', 'vehicle', 'picked_up', 'in_transit', 'delivered'];
+const stepDone = (s, sh) => ({
+  scheduled: true,
+  ready: !!sh.readyAt,
+  vehicle: !!sh.vehicle,
+  picked_up: sh.status !== 'scheduled',
+  in_transit: ['in_transit', 'delivery_attempted', 'delivery_exception', 'delivered'].includes(sh.status),
+  delivered: sh.status === 'delivered',
+})[s];
 
 // The delivery box on an order page. role: buyer | farmer | staff. What each person sees is already decided by the database.
 export function DeliveryCard({ o, role }) {
@@ -87,7 +97,7 @@ export function DeliveryCard({ o, role }) {
     if (role === 'staff' && o.status === 'accepted') return <div className="card"><h3>{t('delivery.title')}</h3><p className="muted">{t('delivery.notScheduled')}</p></div>;
     return null;
   }
-  const step = Math.max(0, SHIP_STEPS.indexOf(sh.status === 'delivery_attempted' || sh.status === 'delivery_exception' ? 'in_transit' : sh.status));
+  const now = SHIP_STEPS.findIndex((x) => !stepDone(x, sh));      // first step not done yet (-1 = all done)
   const veh = sh.vehicle;
   const itemName = (id) => { const i = o.items.find((x) => x.id === id); return i ? (bn ? i.cropNameBn : i.cropNameEn) : ''; };
   const unit = (id) => { const i = o.items.find((x) => x.id === id); return i ? t(`units.${i.unit}Short`) : ''; };
@@ -96,7 +106,7 @@ export function DeliveryCard({ o, role }) {
     <div className="card delivery-card">
       <h3>{t('delivery.title')} <ShipmentBadge status={sh.status} /></h3>
       <ol className="ship-steps" aria-label={t('delivery.title')}>
-        {SHIP_STEPS.map((s, i) => <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>{t(`delivery.step.${s}`)}</li>)}
+        {SHIP_STEPS.map((s, i) => <li key={s} className={stepDone(s, sh) ? 'done' : i === now ? 'now' : ''}>{t(`delivery.step.${s}`)}</li>)}
       </ol>
       {(sh.status === 'delivery_attempted' || sh.status === 'delivery_exception') && <p className="notice">{t(`delivery.problemNote.${sh.status}`)}</p>}
       <dl className="kv">

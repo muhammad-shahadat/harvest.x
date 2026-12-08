@@ -25,6 +25,12 @@ img { max-width: 100%; }
 .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .nav-links a { color: #d7e6e3; text-decoration: none; padding: 4px 10px; border-radius: 6px; }
 .nav-links a:hover { background: var(--river-2); color: #fff; }
+.nav-links { margin-left: auto; }
+.nav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* admin / operator have many links: the language + logout buttons sit beside the logo (top right) and the links get their own full row */
+.nav-staff .nav-tools { order: 2; margin-left: auto; }
+.nav-staff .nav-links { order: 3; flex-basis: 100%; margin-left: 0; }
+.nav-staff .nav-links a { padding: 4px 8px; }
 /* the gold Sign in button must beat the generic header-link and header-button rules */
 .nav .btn.btn-gold, .nav-links a.btn.btn-gold { background: var(--jute); border-color: var(--jute); color: #2b1d00; font-weight: 600; }
 .nav .btn.btn-gold:hover, .nav-links a.btn.btn-gold:hover { background: #e0aa3d; color: #2b1d00; }
@@ -433,8 +439,8 @@ html[lang='en'] .steps li::before { content: counter(step); }
 .badge-payout-failed { background: var(--chili-soft); color: var(--chili); }
 .badge-payout-reversed { background: #e8ece8; color: var(--muted); }
 
-/* the four steps of a delivery: a simple line, the current step is gold */
-.ship-steps { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; counter-reset: step; }
+/* the six steps of a delivery: a simple line, the current step is gold */
+.ship-steps { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; counter-reset: step; }
 .ship-steps li { position: relative; padding-top: 14px; font-size: 0.88rem; text-align: center; color: var(--muted); border-top: 4px solid var(--line-strong); }
 .ship-steps li.done { color: #1d5a37; border-top-color: var(--paddy); }
 .ship-steps li.now { color: var(--river); font-weight: 700; border-top-color: var(--jute); }
@@ -446,7 +452,7 @@ html[lang='en'] .steps li::before { content: counter(step); }
 .settle td, .settle th { white-space: nowrap; }   /* the table scrolls sideways on a phone instead of wrapping every cell */
 
 @media (max-width: 520px) {
-  .ship-steps { grid-template-columns: repeat(2, 1fr); }
+  .ship-steps { grid-template-columns: repeat(3, 1fr); }
   .ship-steps li { font-size: 0.82rem; }
 }
 
@@ -475,3 +481,9 @@ html[lang='en'] .steps li::before { content: counter(step); }
 .speed-choice label.on { border-color: var(--river); box-shadow: inset 0 0 0 1px var(--river); background: #f2f8f7; }
 .speed-choice input { width: 1.1rem; height: 1.1rem; }
 .order-items tfoot .commission td, .order-items tfoot .commission th { font-weight: 400; color: var(--muted); }
+
+/* ---- 8 Dec 2026 (2): delivery guide with buttons, fast delivery note ---- */
+.guide li { flex-wrap: wrap; }
+.guide li.now .btn { margin-left: 4px; }
+.guide-go { margin: 6px 0 0; }
+.fast-extra { margin: 4px 0 0; color: var(--river); font-weight: 600; }

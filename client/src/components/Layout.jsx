@@ -26,11 +26,12 @@ export default function Layout({ children }) {
     }
   };
 
+  const isStaff = user?.role === 'admin' || user?.role === 'operator';   // many links: the tools (language, logout) move up beside the logo
   const onLogout = async () => { await logout(); navigate('/login'); };
 
   return (
     <div className="app">
-      <header className="nav">
+      <header className={`nav${isStaff ? ' nav-staff' : ''}`}>
         <Link to="/" className="brand">
           <svg viewBox="0 0 32 32" aria-hidden="true" fill="#d49a2a"><path d="M16 30V10" stroke="#d49a2a" strokeWidth="2" strokeLinecap="round" /><ellipse cx="16" cy="6" rx="2.6" ry="4.6" /><ellipse cx="11" cy="11.5" rx="2.4" ry="4.2" transform="rotate(-35 11 11.5)" /><ellipse cx="21" cy="11.5" rx="2.4" ry="4.2" transform="rotate(35 21 11.5)" /><ellipse cx="11.5" cy="18.5" rx="2.4" ry="4.2" transform="rotate(-35 11.5 18.5)" /><ellipse cx="20.5" cy="18.5" rx="2.4" ry="4.2" transform="rotate(35 20.5 18.5)" /></svg>
           HarvestX
@@ -61,9 +62,11 @@ export default function Layout({ children }) {
             <Link to="/admin/users">{t('nav.users')}</Link>
           </>)}
           {user && <Link to="/profile">{t('nav.profile')}</Link>}
+        </nav>
+        <div className="nav-tools">
           <button className="btn btn-small" onClick={switchLanguage}>{i18n.language === 'bn' ? 'English' : 'বাংলা'}</button>
           {user ? <button className="btn btn-small" onClick={onLogout}>{t('nav.logout')}</button> : <Link className="btn btn-small btn-gold" to="/login">{t('nav.login')}</Link>}
-        </nav>
+        </div>
       </header>
       <main className="container">{children}</main>
       <footer className="footer">

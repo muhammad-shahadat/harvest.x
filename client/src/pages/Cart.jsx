@@ -123,6 +123,7 @@ export default function Cart() {
                   <span>{t(`delivery.speed.${v}`)}</span>
                 </label>
               ))}
+              {speed === 'fast' && cart.fastExtraPoisha > 0 && <span className="fast-extra">{t('delivery.speed.fastExtra', { amount: formatBdt(cart.fastExtraPoisha) })}</span>}
               <span className="muted small">{t('delivery.speed.chooseNote')}</span>
             </fieldset>
             <div className="field">
