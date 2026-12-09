@@ -113,7 +113,7 @@ export function DeliveryCard({ o, role }) {
         <dt>{t('delivery.pickupDate')}</dt><dd>{dateOnly(sh.pickupDate)}</dd>
         <dt>{t('delivery.deliveryDate')}</dt><dd>{dateOnly(sh.deliveryDate)}</dd>
         {veh && <><dt>{t('delivery.vehicle')}</dt><dd>{veh.name ? `${veh.name} · ` : ''}{veh.type} · {veh.plate}</dd></>}
-        {role === 'staff' && veh?.driverName && <><dt>{t('delivery.driver')}</dt><dd>{veh.driverName}{veh.driverPhone && <> · <a href={`tel:${veh.driverPhone}`}>{veh.driverPhone}</a></>}</dd></>}
+        {(role === 'staff' || role === 'buyer') && veh?.driverName && <><dt>{t('delivery.driver')}</dt><dd>{veh.driverName}{veh.driverPhone && <> · <a href={`tel:${veh.driverPhone}`}>{veh.driverPhone}</a></>}</dd></>}
         {role !== 'farmer' && o.deliveryChargePoisha != null && <><dt>{t('delivery.charge')}</dt><dd>{formatBdt(o.deliveryChargePoisha)}</dd></>}
         {sh.pickupLocation && <><dt>{t('delivery.pickupPlace')}</dt><dd>{sh.pickupLocation}{sh.pickupWindow ? ` · ${sh.pickupWindow}` : ''}</dd></>}
         {sh.packageCount != null && <><dt>{t('delivery.packages')}</dt><dd>{formatNumber(sh.packageCount)}{sh.packagingNote ? ` · ${sh.packagingNote}` : ''}</dd></>}

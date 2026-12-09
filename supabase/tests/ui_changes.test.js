@@ -73,19 +73,27 @@ describe('vehicles: driver name and phone', () => {
     expect(r.vehicles[0]).toMatchObject({ driverName: 'Karim', driverPhone: '01812345678' });
   });
 
-  test('only staff see the driver phone: buyer and farmer get no driver data in the shipment', async () => {
+  test('driver name + phone: staff and the buyer of that order see them; the farmer and other buyers do not (#59)', async () => {
     const w = await F.world();
     const id = await F.paid(w);
     await call(w.f1, 'farmer_save_pickup', { orderId: id, location: 'Farm gate', window: '8am', packageCount: 2, ready: true });
+    // before a vehicle is assigned there is no vehicle data at all
+    expect((await call(w.b1, 'get_order', { orderId: id })).order.shipment.vehicle ?? null).toBeNull();
     await call(w.admin, 'staff_assign_vehicle', { orderId: id, vehicleId: await F.vehicle(w) });
     const staff = (await call(w.admin, 'staff_get_order', { orderId: id })).order.shipment.vehicle;
     expect(staff).toMatchObject({ driverName: 'Driver One', driverPhone: '01712345678' });
-    for (const who of [w.b1, w.f1]) {
-      const v = (await call(who, 'get_order', { orderId: id })).order.shipment.vehicle;
-      expect(v.driverName ?? null).toBeNull();
-      expect(v.driverPhone ?? null).toBeNull();
-      expect(JSON.stringify(v)).not.toContain('01712345678');
-    }
+    // the buyer of this order sees the driver, but not the internal vehicle id / name
+    const mine = (await call(w.b1, 'get_order', { orderId: id })).order.shipment.vehicle;
+    expect(mine).toMatchObject({ driverName: 'Driver One', driverPhone: '01712345678' });
+    expect(mine.id ?? null).toBeNull();
+    expect(mine.name ?? null).toBeNull();
+    // the farmer never gets the driver data
+    const fv = (await call(w.f1, 'get_order', { orderId: id })).order.shipment.vehicle;
+    expect(fv.driverName ?? null).toBeNull();
+    expect(fv.driverPhone ?? null).toBeNull();
+    expect(JSON.stringify(fv)).not.toContain('01712345678');
+    // another buyer cannot open this order at all (404)
+    expect(await codeOf(call(w.b2, 'get_order', { orderId: id }))).toBe('ORDER_NOT_FOUND');
   });
 
   test('the table has the phone format check', async () => {
